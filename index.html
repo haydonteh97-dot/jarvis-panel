@@ -771,7 +771,7 @@ function newsList() {
   const all = D.news || [], L = all.map((n, i) => [n, i]).filter(x => NCAT === "all" || x[0].cat === NCAT);
   let h = '<div class="cats">' + NCATS.map(c => '<button data-nc="' + c[0] + '" class="' + (NCAT === c[0] ? "on" : "") + '">' + c[1] + '</button>').join("") + '</div>';
   if (!all.length) return h + '<div class="empty">还没有新闻。电脑上运行 news_check.bat 看看哪些来源能连上。'
-    + '<br><small>面板 p3 · ' + (!hasApi() ? "链接里没有面板 API" : RF ? "正在向 JARVIS 拿完整数据…" : LASTERR ? "自动更新失败：" + esc(LASTERR) : "还没向 JARVIS 拿数据")
+    + '<br><small>面板 p4 · ' + (!hasApi() ? "链接里没有面板 API" : RF ? "正在向 JARVIS 拿完整数据…" : LASTERR ? "自动更新失败：" + esc(LASTERR) : "还没向 JARVIS 拿数据")
     + ' · Telegram 签名：' + ((tg() && tg().initData) ? "有" : "没有") + '</small></div>';
   if (!L.length) return h + '<div class="empty">这一类现在没有新闻。</div>';
   const exp = (n, i) => '<div class="exp">' + (n.sum ? esc(n.sum) : "这条来源没有摘要。") + '<div class="exr">' + (n.tags || []).map(t => '<span class="tag g">' + esc(t) + '</span>').join("") +

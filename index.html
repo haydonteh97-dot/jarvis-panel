@@ -521,13 +521,14 @@ function tzOff(zone, d) {
   try { const f = z => new Date(d.toLocaleString("en-US", { timeZone: z })).getTime();
     return Math.round((f(zone) - f("UTC")) / 3600000); } catch (e) { return null; }
 }
-function sessions() {
-  const d = new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60, wd = d.getUTCDay();
-  const oL = tzOff("Europe/London", d), oN = tzOff("America/New_York", d);
-  const sL = oL === null ? 0 : 1 - oL, sN = oN === null ? 0 : -4 - oN;   // +1 hour in that city's winter
-  const wk = 21 + sN;
+function sessions(at) {
+  const d = at || new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60, wd = d.getUTCDay();
+  // VPS patch: London and New York = 08:00-17:00 local time, converted to UTC with each city's own summer time
+  let oL = tzOff("Europe/London", d), oN = tzOff("America/New_York", d);
+  if (oL === null) oL = 0; if (oN === null) oN = -5;                      // fallback: standard (winter) time
+  const wk = 17 - oN;                                                       // week ends Friday 17:00 New York
   const weekend = wd === 6 || (wd === 0 && h < wk) || (wd === 5 && h >= wk);
-  const S = [["亚洲", 0, 9, "#38bdf8"], ["伦敦", 7 + sL, 16 + sL, "#a78bfa"], ["纽约", 13 + sN, 22 + sN, "#f59e0b"]];
+  const S = [["亚洲", 0, 9, "#38bdf8"], ["伦敦", 8 - oL, 17 - oL, "#a78bfa"], ["纽约", 8 - oN, 17 - oN, "#f59e0b"]];
   const on = weekend ? [] : S.filter(s => h >= s[1] && h < s[2]);
   let nx = "";
   if (!weekend) { const ends = on.map(s => s[2] - h), starts = S.filter(s => h < s[1]).map(s => [s, s[1] - h]);

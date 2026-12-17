@@ -1240,6 +1240,7 @@ function noData(t) {
   document.body.classList.toggle("stale", stale());
   $("#gen").textContent = "数据 " + D.gen + (D.cut && D.cut.length ? " · 链接版省略了部分内容，文件版更完整" : "");
   header(); wire(); go("home");
+  if (hasApi() && D.cut && D.cut.some(k => k === "news" || k === "src")) setTimeout(refresh, 400);  // VPS patch: link drops news/src -> fetch full data once
 })();
 </script>
 </body></html>

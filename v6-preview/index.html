@@ -278,7 +278,17 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outl
 .toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#1f2937;border:1px solid var(--ln);color:var(--ink);font-size:13px;padding:8px 14px;border-radius:99px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .nimg{width:88px;height:66px;object-fit:cover;border-radius:10px;background:#161c26}.lead2 .nimg{width:100%;height:230px;border-radius:0;display:block}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v6: "reduce motion" on the phone = gentler, not off: no sliding or floating, slower loops; colours, fills and glows stay */
+@media(prefers-reduced-motion:reduce){
+@keyframes fade6{from{opacity:0}}
+.tab.on>*,.sheet>div>*,.dec,.dp2,.nrow,.ck,.hm button,.line-in,.bzv.on{animation-name:fade6!important}
+.sheet{animation-name:fade6!important}
+.tick>div{animation-duration:90s!important}
+nav button.j svg circle:last-child{animation-duration:24s!important}
+.livedot,.bdg.demo.live,.sp2:not(.off),.cev.hi .ct span,.cd6,.bdg.st,.avc{animation-duration:3.5s!important}
+}
+
 /* JARVIS 大脑 */
 .bcv{display:block;width:210px;height:210px;cursor:pointer;transition:width .5s,height .5s;-webkit-tap-highlight-color:transparent;border-radius:50%}
 .bcv:focus-visible{outline:2px solid #7ff0ff;outline-offset:2px}
@@ -380,7 +390,7 @@ nav button.j svg circle:last-child{transform-box:fill-box;transform-origin:cente
 .idea6 path[stroke-dasharray]{animation:arc6 1.3s ease-out both}@keyframes arc6{from{stroke-dasharray:0 200}}
 .idea6 polyline:not([stroke-dasharray]){stroke-dasharray:1400;animation:draw6 1.6s ease-out both}@keyframes draw6{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
 .idea6 polyline[stroke-dasharray],.idea6 circle{animation:fi .6s 1s ease-out both}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#v6r{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;pointer-events:none;font:700 11px var(--sans);letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#7c3aed,#c026d3);border-radius:99px;padding:3px 12px;box-shadow:0 0 14px rgba(192,38,211,.55);white-space:nowrap}
 </style></head><body>
 <header><div class="hin">
  <div class="hrow">
@@ -1339,4 +1349,4 @@ function noData(t) {
   setTimeout(() => clearInterval(hook), 20000);
 })();
 </script>
-</body></html>
+<div id="v6r">JARVIS v6 预览</div><script>(function(){var r=document.getElementById("v6r");if(r&&window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)r.textContent+=" · 已开减少动态效果，动画减弱";})();</script></body></html>

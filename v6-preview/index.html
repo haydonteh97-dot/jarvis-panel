@@ -287,6 +287,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outl
 .tick>div{animation-duration:90s!important}
 nav button.j svg circle:last-child{animation-duration:24s!important}
 .livedot,.bdg.demo.live,.sp2:not(.off),.cev.hi .ct span,.cd6,.bdg.st,.avc{animation-duration:3.5s!important}
+.i6-draw{animation:fade6 .9s ease-out both!important;stroke-dasharray:none!important}
+.i6-flow{animation-duration:3s!important}
+.i6-pulse,.i6-glow{animation-duration:3.5s!important}
+.i6-arc,.i6-grow{animation-duration:1.8s!important}
 }
 
 /* JARVIS 大脑 */
@@ -390,7 +394,14 @@ nav button.j svg circle:last-child{transform-box:fill-box;transform-origin:cente
 .idea6 path[stroke-dasharray]{animation:arc6 1.3s ease-out both}@keyframes arc6{from{stroke-dasharray:0 200}}
 .idea6 polyline:not([stroke-dasharray]){stroke-dasharray:1400;animation:draw6 1.6s ease-out both}@keyframes draw6{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
 .idea6 polyline[stroke-dasharray],.idea6 circle{animation:fi .6s 1s ease-out both}
-#v6r{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;pointer-events:none;font:700 11px var(--sans);letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#7c3aed,#c026d3);border-radius:99px;padding:3px 12px;box-shadow:0 0 14px rgba(192,38,211,.55);white-space:nowrap}
+.bdg.v6{color:#fff!important;border-color:#a855f7!important;background:linear-gradient(90deg,#7c3aed,#c026d3)!important;font-weight:700;box-shadow:0 0 10px rgba(192,38,211,.45)}
+/* v6 方案 A: signal detail = the trade idea card only */
+.i6-arc{animation:i6arc 1.2s .2s ease-out both}@keyframes i6arc{from{stroke-dasharray:0 999}}
+.i6-grow{transform-origin:left center;animation:i6grow 1.1s .2s ease-out both}@keyframes i6grow{from{transform:scaleX(0)}}
+.i6-draw{stroke-dasharray:100;animation:i6draw 1.6s ease-out both}@keyframes i6draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.i6-flow{animation:i6flow 1s linear infinite}@keyframes i6flow{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}
+.i6-pulse{animation:i6pulse 1.4s ease-in-out infinite}@keyframes i6pulse{50%{opacity:.25}}
+.i6-glow{animation:i6glow 2.4s ease-in-out infinite}@keyframes i6glow{0%,100%{box-shadow:0 0 0 0 rgba(201,138,30,0)}50%{box-shadow:0 0 0 4px rgba(201,138,30,.22)}}
 </style></head><body>
 <header><div class="hin">
  <div class="hrow">
@@ -578,7 +589,7 @@ function header() {
   const a = D.acct || {}, b = [];
   b.push(D.online ? '<span class="bdg ok"><span class="livedot"></span><span class="tx">在线</span></span>' : '<span class="bdg off"><span class="tx">离线</span></span>');
   if (a.type) b.push('<span class="bdg demo' + (String(a.type).toLowerCase() === "live" ? " live" : "") + '">' + esc(String(a.type).toUpperCase()) + '</span>');
-  b.push('<span class="bdg v6">v6 预览</span>');
+  b.push('<span class="bdg v6" title="JARVIS v6 预览' + (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? '（已开减少动态效果，动画减弱）' : '') + '">v6 预览</span>');
   if (stale()) b.push('<span class="bdg st">旧数据</span>');
   $("#bdg").innerHTML = b.join("");
   $("#avc").textContent = (D.name || "J").trim().charAt(0).toUpperCase() || "J";
@@ -1124,18 +1135,87 @@ function ideaCard(s) {
       '<b style="margin-left:auto;font-family:ui-monospace,\'SF Mono\',Menlo,Consolas,monospace;font-size:15px;font-weight:600;color:' + x[2] + ';' + NUM + '">' + x[1] + '</b></div>').join("") + '</div></div>' +
     '<div style="text-align:center;font-size:11px;color:' + C.sub + ';margin:10px 4px 0;line-height:1.5">以上仅为分析参考，不构成投资建议，交易有风险，请自行判断。</div></div>';
   return h;
-}function openSig(key) {
-  const s = findSig(key); if (!s) return;
-  const st = s.oc === "OPEN" ? "open" : s.oc === "WIN" ? "win" : s.oc === "LOSS" ? "loss" : "g", m = mk(s.sym);
+}
+/* v6 方案 A: 信号详情只留交易思路卡 (read only, no order path) */
+function ideaCard6(s) {
+  const m = mk(s.sym), d = s.d, buy = s.side === "BUY";
+  const K = { bg: "#FAF6EE", ink: "#2A2118", sub: "#6B5D4D", ln: "#EADFCD", gold: "#C98A1E", goldD: "#8A5A10", goldBg: "#FBEFD6", buy: "#1F9D5C", sell: "#C2491F", sl: "#B3321F", slBg: "#FDE4DF", tp: "#17784A", tpBg: "#E2F4EA", chip: "#F1E8D8" };
+  const side = buy ? K.buy : K.sell, FT = "'Space Grotesk','Inter',system-ui,-apple-system,'Segoe UI',sans-serif", MONO = "ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace", NUM = "font-variant-numeric:tabular-nums";
+  const pair = /^[A-Z]{6}$/.test(s.sym) ? s.sym.slice(0, 3) + "/" + s.sym.slice(3) : s.sym;
+  const F = s.f || null, N = cnames(m), L = F && F.b ? F.b.length : 0;
+  const nm = i => N.length === L ? N[i] : CHECKS.length === L ? CHECKS[i] : "第 " + (i + 1) + " 项";
+  const nb = F && F.b ? F.b.filter(Boolean).length : null, ns = F && F.s ? F.s.filter(Boolean).length : null;
+  const passed = ((F && (buy ? F.b : F.s)) || []).map((x, i) => x ? nm(i) : null).filter(Boolean);
+  const why = String(s.why || ""), reg = (why.match(/行情\s*([^·\n]+)/) || [])[1], agree = (why.match(/(\d+\/\d+)\s*类信息同意/) || [])[1], research = why.indexOf("研究级") >= 0;
+  let res = s.out || s.oc || "", rc = K.sub, rb = K.chip;
+  if (s.oc === "OPEN") { res = "进行中"; rc = K.goldD; rb = K.goldBg; }
+  else if (s.oc === "WIN") { res = "赢" + (num(s.r) ? " " + sg(s.r, 2) + "R" : ""); rc = K.tp; rb = K.tpBg; }
+  else if (s.oc === "LOSS") { res = "输" + (num(s.r) ? " " + sg(s.r, 2) + "R" : ""); rc = K.sl; rb = K.slBg; }
+  let h = '<div style="background:' + K.bg + ';border-radius:20px;overflow:hidden;margin:0 0 12px;color:' + K.ink + ';font-family:' + FT + ';box-shadow:0 10px 30px rgba(0,0,0,.35)">' +
+    '<div style="height:5px;background:linear-gradient(90deg,#E08A1E,#D6A640)"></div>' +
+    '<div style="padding:16px 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;flex-direction:column;gap:6px;min-width:0">' +
+    '<div style="font-size:12px;color:' + K.sub + ';font-weight:500">' + esc(pair + " · 交易思路" + (s.tf ? " · " + s.tf : "") + " · " + when(s.ts)) + '</div>' +
+    '<span style="align-self:flex-start;background:' + side + ';color:#fff;font-weight:700;font-size:19px;border-radius:10px;padding:3px 12px">' + (buy ? "BUY 做多" : "SELL 做空") + '</span></div>' +
+    (res ? '<span style="flex:none;background:' + rb + ';color:' + rc + ';font-weight:700;font-size:13px;border-radius:99px;padding:5px 11px;font-family:' + MONO + ';' + NUM + '">' + esc(res) + '</span>' : "") + '</div>';
+  if (nb != null && ns != null) {
+    const tot = nb + ns, A = Math.PI * 65, fb = tot ? nb / tot * A : 0, fs = tot ? ns / tot * A : 0, P1 = "M 10 75 A 65 65 0 0 1 140 75", P2 = "M 140 75 A 65 65 0 0 0 10 75", pw = L ? passed.length / L * 100 : 0;
+    h += '<div style="padding:14px 16px 0;display:flex;align-items:center;gap:14px"><svg width="150" height="84" viewBox="0 0 150 84" role="img" aria-label="多空投票 ' + nb + ' 比 ' + ns + '" style="flex:none">' +
+      '<path d="' + P1 + '" fill="none" stroke="' + K.ln + '" stroke-width="12" stroke-linecap="round"/>' +
+      (fb >= 1 ? '<path class="i6-arc" d="' + P1 + '" fill="none" stroke="' + K.buy + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + fb.toFixed(1) + ' 999"/>' : "") +
+      (fs >= 1 ? '<path class="i6-arc" d="' + P2 + '" fill="none" stroke="' + K.sell + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + fs.toFixed(1) + ' 999"/>' : "") +
+      '<text x="75" y="62" text-anchor="middle" font-size="24" font-weight="700" fill="' + side + '" style="font-family:' + MONO.replace(/'/g, "") + '">' + nb + ' : ' + ns + '</text>' +
+      '<text x="75" y="80" text-anchor="middle" font-size="10" fill="' + K.sub + '">多 : 空</text></svg>' +
+      '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><div style="font-size:12px;color:' + K.sub + '">依据通过 <b style="color:' + K.ink + ';' + NUM + '">' + passed.length + '/' + L + '</b></div>' +
+      '<div style="height:8px;background:' + K.ln + ';border-radius:6px;overflow:hidden"><div class="i6-grow" style="width:' + pw.toFixed(1) + '%;height:100%;background:linear-gradient(90deg,#D6A640,#E08A1E)"></div></div>' +
+      (reg || agree ? '<div style="font-size:12px;color:' + K.sub + ';line-height:1.4">' + (reg ? '行情：<b style="color:' + (/不明确/.test(reg) ? K.sub : side) + '">' + esc(reg.trim()) + '</b>' : "") + (reg && agree ? " · " : "") + (agree ? esc(agree) + " 类信息同意" : "") + '</div>' : "") + '</div></div>';
+  }
+  const has = n => passed.some(x => String(x).replace(/\s/g, "") === n), bits = [];
+  if (has("H1趋势")) bits.push("H1 趋势向" + (buy ? "上" : "下"));
+  if (has("EMA9/21")) bits.push("EMA " + (buy ? "多头" : "空头") + "排列");
+  const ind = []; if (F && num(F.rsi)) ind.push("RSI " + Math.round(F.rsi)); if (F && num(F.adx)) ind.push("ADX " + Math.round(F.adx));
+  if (ind.length) bits.push(ind.join("、") + (F && num(F.adx) ? (F.adx >= 20 ? " 有力度" : " 力度偏弱") : ""));
+  bits.push("在入场价附近" + (buy ? "做多" : "做空"));
+  h += '<div style="margin:12px 16px 0;font-size:14px;line-height:1.55;color:#3B2F22">' + esc(bits.join("，")) + '。</div>';
+  const lv = [[s.tp, "TP1", K.tp, 1], [s.entry, "ENTRY", K.gold, 0], [s.sl, "SL", K.sl, 1]].filter(x => num(x[0]));
+  const bars = m && m.bars && m.bars.M5 ? m.bars.M5.filter(b => b[0] >= s.ts - 3 * 3600) : [], cl = bars.map(b => b[4]);
+  if (lv.length === 3) {
+    const W = 340, H = 160, XH = 232, XE = W - 10, vals = lv.map(x => x[0]).concat(cl), lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, y = v => +(14 + (hi - v) / r * (H - 28)).toFixed(1);
+    const yt = y(s.tp), ys = y(s.sl);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="走势图：止损、入场和 TP1">' +
+      '<rect x="0" y="' + (buy ? 0 : yt) + '" width="' + W + '" height="' + (buy ? yt : H - yt) + '" fill="#E7F6EE"/>' +
+      '<rect x="0" y="' + (buy ? ys : 0) + '" width="' + W + '" height="' + (buy ? H - ys : ys) + '" fill="#FDEEEA"/>' +
+      lv.map(x => '<line x1="0" x2="' + W + '" y1="' + y(x[0]) + '" y2="' + y(x[0]) + '" stroke="' + x[2] + '" stroke-width="' + (x[3] ? 1.5 : 2) + '"' + (x[3] ? ' stroke-dasharray="4 3"' : "") + '/>').join("");
+    let last = num(P(m)) ? P(m) : s.entry, lx = XH;
+    if (cl.length > 1) {
+      const t0 = bars[0][0], t1 = bars[bars.length - 1][0], X = t => ((t - t0) / ((t1 - t0) || 1) * XH).toFixed(1);
+      if (s.ts >= t0 && s.ts <= t1) svg += '<line x1="' + X(s.ts) + '" x2="' + X(s.ts) + '" y1="4" y2="' + (H - 4) + '" stroke="#B9AD98" stroke-dasharray="2 3"/>';
+      svg += '<polyline class="i6-draw" pathLength="100" fill="none" stroke="' + K.ink + '" stroke-width="2" stroke-linejoin="round" points="' + bars.map(b => X(b[0]) + "," + y(b[4])).join(" ") + '"/>';
+      last = cl[cl.length - 1];
+    } else lx = 60;
+    svg += '<polyline class="i6-flow" fill="none" stroke="' + side + '" stroke-width="2.2" stroke-dasharray="6 4" stroke-linejoin="round" points="' + lx.toFixed(1) + "," + y(last) + " " + (lx + (XE - lx) * .45).toFixed(1) + "," + y(s.entry + (s.tp - s.entry) * .35) + " " + XE + "," + yt + '"/>' +
+      '<circle class="i6-pulse" cx="' + lx.toFixed(1) + '" cy="' + y(last) + '" r="5" fill="' + K.gold + '"/>' +
+      lv.map(x => '<text x="6" y="' + (y(x[0]) - 4) + '" fill="' + x[2] + '" font-size="10" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3" style="letter-spacing:.05em">' + x[1] + '</text>').join("");
+    h += '<div style="margin:14px 12px 0;background:#fff;border-radius:14px;padding:8px 6px 6px">' + svg + '</svg><div style="font-size:11px;color:' + K.sub + ';margin:4px 4px 0">黑线：M5 收盘价 · 虚线：往 TP1 的预期路线（只是参考）</div></div>';
+  }
+  const dist = v => { const x = v - s.entry; return (x >= 0 ? "+" : "-") + f(Math.abs(x), d); };
   const risk = Math.abs(s.entry - s.sl), rr = risk ? Math.abs(s.tp - s.entry) / risk : null;
-  const b = s.f && s.f.b ? s.f.b.filter(Boolean).length : null, sl = s.f && s.f.s ? s.f.s.filter(Boolean).length : null;
-  $("#sdetb").innerHTML = '<div class="sdh"><div class="sdt"><span class="coin">' + esc(s.sym.charAt(0)) + '</span><div><div class="ttl2">' + esc(s.sym) + '</div><div class="meta">' + esc(when(s.ts)) + '</div></div></div><button class="x" data-close="sdet" aria-label="关闭">✕</button></div>' + ideaCard(s) +
-    '<div class="sdir ' + (s.side === "BUY" ? "up" : "dn") + '">' + (s.side === "BUY" ? "BUY 做多" : "SELL 做空") + '</div><span class="stp ' + st + '">' + esc(s.out) + (num(s.r) && s.oc !== "OPEN" ? " " + sg(s.r, 2) + "R" : "") + '</span>' +
-    (b != null ? donut(b, sl) : "") + (s.why ? '<div class="sdd">' + esc(s.why) + '</div>' : "") +
-    '<div class="sdl"><div class="hil"><span>入场</span><b>' + f(s.entry, s.d) + '</b></div><div><span>止损</span><b class="dn">' + f(s.sl, s.d) + '</b></div><div><span>目标 TP1</span><b class="up">' + f(s.tp, s.d) + '</b></div><div><span>风险回报</span><b>' + (rr ? "1 : " + f(rr, 2) : "—") + '</b></div></div>' +
-    (num(s.tp2) ? '<div class="sdl tp3"><div><span>入场区</span><b>' + (s.zone ? f(Math.min(s.zone[0], s.zone[1]), s.d) + "–" + f(Math.max(s.zone[0], s.zone[1]), s.d) : "—") + '</b></div><div><span>TP2</span><b class="up">' + f(s.tp2, s.d) + '</b></div><div><span>TP3</span><b class="up">' + f(s.tp3, s.d) + '</b></div></div>' +
-      '<div class="why">TP2 / TP3 是 TP1 距离的 2 倍和 3 倍，入场区是入场价上下 0.25 个 ATR，只给你参考。信号的输赢还是只按 TP1 算。</div>' : "") +
-    ladder(s) + tkx(m, s) + '<button class="jbtn" data-q="' + esc(s.sym + " " + s.side + " 这个信号现在怎么看？") + '">问 JARVIS 这个信号</button><div class="why" style="text-align:center">JARVIS 只给价位，不会下单。</div>';
+  const row = (lbl, chip, cc, cb, val, vc, last) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;' + (last ? "" : "border-bottom:1px solid " + K.ln) + '"><span style="font-family:' + FT + ';color:' + K.sub + '">' + lbl + '</span>' +
+    '<span style="display:flex;gap:8px;align-items:center">' + (chip ? '<span style="font-size:11px;color:' + cc + ';background:' + cb + ';border-radius:6px;padding:2px 6px">' + chip + '</span>' : "") + '<b style="color:' + vc + '">' + val + '</b></span></div>';
+  h += '<div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:6px;font-family:' + MONO + ';' + NUM + '">' +
+    '<div class="i6-glow" style="display:flex;justify-content:space-between;align-items:center;background:' + K.goldBg + ';border:1.5px solid #D6A640;border-radius:12px;padding:12px 14px"><span style="font-family:' + FT + ';font-weight:700;color:' + K.goldD + '">入场 ENTRY</span><span style="font-size:20px;font-weight:700;color:' + K.goldD + '">' + f(s.entry, d) + '</span></div>' +
+    '<div>' + row("止损 SL", dist(s.sl), K.sl, K.slBg, f(s.sl, d), K.sl) + row("目标 TP1", dist(s.tp), K.tp, K.tpBg, f(s.tp, d), K.tp) +
+    (s.zone ? row("入场区", "", "", "", f(Math.min(s.zone[0], s.zone[1]), d) + " – " + f(Math.max(s.zone[0], s.zone[1]), d), K.ink) : "") +
+    row("风险回报", "", "", "", rr ? "1 : " + f(rr, 2) : "—", K.ink, 1) + '</div></div>';
+  const chips = passed.map(n => n === "RSI" && F && num(F.rsi) ? "RSI " + Math.round(F.rsi) : n === "ADX" && F && num(F.adx) ? "ADX " + Math.round(F.adx) : String(n).replace(/^H1趋势$/, "H1 趋势").replace(/^EMA(\d)/, "EMA $1"));
+  if (chips.length || research)
+    h += '<div style="padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:6px">' + chips.map(c => '<span style="font-size:11px;background:' + K.chip + ';color:#5A4A36;border-radius:99px;padding:4px 9px">' + esc(c) + '</span>').join("") +
+      (research ? '<span style="font-size:11px;background:' + K.goldBg + ';color:' + K.goldD + ';border:1px solid #D6A640;border-radius:99px;padding:3px 9px;font-weight:600">研究级</span>' : "") + '</div>';
+  h += '<div style="margin:14px 0 0;padding:12px 16px;background:#F3ECE0;font-size:11px;line-height:1.5;color:' + K.sub + '">以上仅为分析参考，不构成投资建议，交易有风险，请自行判断。</div></div>';
+  return h;
+}
+function openSig(key) {
+  const s = findSig(key); if (!s) return;
+  $("#sdetb").innerHTML = '<div class="sdh"><div class="sdt"><span class="coin">' + esc(s.sym.charAt(0)) + '</span><div><div class="ttl2">' + esc(s.sym) + '</div><div class="meta">' + esc(when(s.ts)) + '</div></div></div><button class="x" data-close="sdet" aria-label="关闭">✕</button></div>' + ideaCard6(s);
   sheet("sdet", true);
 }
 function sheet(id, on) { $("#" + id).classList.toggle("on", on); document.body.classList.toggle("lock", on || !!document.querySelector(".acct.on")); }
@@ -1349,4 +1429,4 @@ function noData(t) {
   setTimeout(() => clearInterval(hook), 20000);
 })();
 </script>
-<div id="v6r">JARVIS v6 预览</div><script>(function(){var r=document.getElementById("v6r");if(r&&window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)r.textContent+=" · 已开减少动态效果，动画减弱";})();</script></body></html>
+</body></html>

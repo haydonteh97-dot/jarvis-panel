@@ -432,13 +432,10 @@ async function api(path, o) {
   try {
     const r = await fetch(D.api.u.replace(/\/+$/, "") + path, {method: o.json || o.body ? "POST" : "GET", headers: h, body: o.json ? JSON.stringify(o.json) : o.body, signal: ctl.signal, cache: "no-store"});
     return await r.json().catch(() => ({ok: false, err: "电脑上的 JARVIS 回的内容看不懂。"}));
-  } catch (e) { DIAG.err = (e && (e.name + ": " + e.message)) || String(e); DIAG.host = (D.api.u || "").replace(/^https:\/\//, "").split(".")[0];
-    try { const p = await fetch(D.api.u.replace(/\/+$/, "") + "/api/ping?probe=1", {cache: "no-store"}); DIAG.ping = "ping " + p.status; } catch (e2) { DIAG.ping = "ping 失败 " + ((e2 && e2.message) || e2); }
-    return {ok: false, off: true, err: "连不上电脑上的 JARVIS。电脑开着吗？在聊天里发 /panel 看连接。"}; }
+  } catch (e) { return {ok: false, off: true, err: "连不上电脑上的 JARVIS。电脑开着吗？在聊天里发 /panel 看连接。"}; }
   finally { clearTimeout(k); }
 }
-let RF = false, LASTERR = "", DIAG = {};
-document.addEventListener("securitypolicyviolation", e => { DIAG.csp = (e.violatedDirective || e.effectiveDirective) + " " + (e.blockedURI || ""); });  /* VPS patch: last auto-update error, shown on the news page */
+let RF = false;
 async function refresh() {
   if (hasApi()) {
     if (RF) return; RF = true; toast("正在拿最新的数据…");
@@ -446,7 +443,7 @@ async function refresh() {
     if (r && r.ok && r.snap && r.snap.v) { const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || [];
       if (!D.mkts.some(m => m.sym === CUR)) CUR = (D.mkts[0] || {}).sym || null;
       document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); toast("已更新到 " + D.gen); return; }
-    LASTERR = (r && r.err) || "这次没拿到，等一下再试。"; if (TAB === "mkt") render(TAB); toast(LASTERR); return;
+    toast((r && r.err) || "这次没拿到，等一下再试。"); return;
   }
   if (canSend()) tg().sendData(JSON.stringify({a: "app"})); else toast("在 Telegram 聊天里发 /app，拿最新的数据");
 }
@@ -774,11 +771,7 @@ function ticker() {
 function newsList() {
   const all = D.news || [], L = all.map((n, i) => [n, i]).filter(x => NCAT === "all" || x[0].cat === NCAT);
   let h = '<div class="cats">' + NCATS.map(c => '<button data-nc="' + c[0] + '" class="' + (NCAT === c[0] ? "on" : "") + '">' + c[1] + '</button>').join("") + '</div>';
-  if (!all.length) return h + '<div class="empty">还没有新闻。电脑上运行 news_check.bat 看看哪些来源能连上。'
-    + '<br><small>面板 p5 · ' + (!hasApi() ? "链接里没有面板 API" : RF ? "正在向 JARVIS 拿完整数据…" : LASTERR ? "自动更新失败：" + esc(LASTERR) : "还没向 JARVIS 拿数据")
-    + ' · Telegram 签名：' + ((tg() && tg().initData) ? "有" : "没有")
-    + (DIAG.err ? ' · 错误：' + esc(DIAG.err) + ' · ' + esc(DIAG.host || "") + ' · ' + esc(DIAG.ping || "") : "")
-    + (DIAG.csp ? ' · CSP 挡了：' + esc(DIAG.csp) : "") + '</small></div>';
+  if (!all.length) return h + '<div class="empty">还没有新闻。电脑上运行 news_check.bat 看看哪些来源能连上。</div>';
   if (!L.length) return h + '<div class="empty">这一类现在没有新闻。</div>';
   const exp = (n, i) => '<div class="exp">' + (n.sum ? esc(n.sum) : "这条来源没有摘要。") + '<div class="exr">' + (n.tags || []).map(t => '<span class="tag g">' + esc(t) + '</span>').join("") +
     (n.url ? '<button class="lk" data-url="' + i + '">看原文 ›</button>' : "") + '<button class="lk" data-askn="' + i + '">问 JARVIS 这条</button></div></div>';

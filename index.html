@@ -440,7 +440,7 @@ async function refresh() {
   if (hasApi()) {
     if (RF) return; RF = true; toast("正在拿最新的数据…");
     const r = await api("/api/snap", {wait: 30000}); RF = false;
-    if (r && r.ok && r.snap && r.snap.v) { const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || [];
+    if (r && r.ok && r.snap && r.snap.v) { const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || []; normCal();
       if (!D.mkts.some(m => m.sym === CUR)) CUR = (D.mkts[0] || {}).sym || null;
       document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); toast("已更新到 " + D.gen); return; }
     toast((r && r.err) || "这次没拿到，等一下再试。"); return;
@@ -494,6 +494,7 @@ function regime(m) { const a = m && m.eng && m.eng.adx; if (!num(a)) return null
   return a >= 25 ? ["趋势市", "ADX " + f(a, 0) + "，方向感强"] : a < 20 ? ["震荡市", "ADX " + f(a, 0) + "，来回走为主"] : ["过渡中", "ADX " + f(a, 0) + "，方向还在形成"]; }
 function sigsOf(sym) { return (D.sigs || []).filter(s => s.sym === sym); }
 function openSigs() { return (D.sigs || []).filter(s => s.oc === "OPEN"); }
+function normCal() { (D.cal || []).forEach(e => { e.imp = String(e.imp || "").toLowerCase(); }); }  /* VPS patch: calendar says "High", the page compares "high" */
 function nextHigh(hours) { const n = nowS(); return (D.cal || []).filter(e => e.imp === "high" && e.ts > n && e.ts - n < (hours || 48) * 3600).sort((a, b) => a.ts - b.ts)[0]; }
 
 function spark(vals, cls, h) {
@@ -1014,7 +1015,7 @@ function sigTab() {
   const all = D.sigs || [], w = D.week;
   const L = all.filter(s => SF === "all" || (SF === "open" ? s.oc === "OPEN" : SF === "win" ? s.oc === "WIN" : s.oc === "LOSS"));
   let h = banners();
-  h += '<div class="card"><h3>' + ic("sig") + '这周 <span class="r">所有品种</span></h3>' + (w && w.signals ? '<div class="pf"><div><b>' + w.signals + '</b><span>信号</span></div><div><b class="up">' + (w.wins || 0) + '</b><span>赢</span></div><div><b class="dn">' + (w.losses || 0) + '</b><span>输</span></div><div><b class="' + ((w.total_r || 0) >= 0 ? "up" : "dn") + '">' + sg(w.total_r, 1) + '</b><span>合计 R</span></div></div>' + (num(w.win_rate) ? '<div class="why" style="text-align:center">胜率 ' + pct(w.win_rate) + (num(w.pf) ? ' · 盈亏比 ' + f(w.pf, 2) : "") + '</div>' : "") : '<div class="empty">这周还没有信号。ENGINE 的检查够多同意时才会发。</div>') + '</div>';
+  h += '<div class="card"><h3>' + ic("sig") + '这周 <span class="r">所有品种</span></h3>' + (w && w.signals ? '<div class="pf"><div><b>' + w.signals + '</b><span>信号</span></div><div><b class="up">' + (w.wins || 0) + '</b><span>赢</span></div><div><b class="dn">' + (w.losses || 0) + '</b><span>输</span></div><div><b class="' + ((w.total_r || 0) >= 0 ? "up" : "dn") + '">' + sg(w.total_r, 1) + '</b><span>合计 R</span></div></div>' + (num(w.win_rate) ? '<div class="why" style="text-align:center">胜率 ' + pct(w.win_rate) + (num(w.pf) ? ' · 获利因子 PF ' + f(w.pf, 2) : "") + (num(w.pf) && w.wins && w.losses ? ' · 盈亏比（平均赢 ÷ 平均输）' + f(w.pf * w.losses / w.wins, 2) : "") + '</div>' : "") : '<div class="empty">这周还没有信号。ENGINE 的检查够多同意时才会发。</div>') + '</div>';
   h += '<div class="segc s4">' + [["all", "全部"], ["open", "进行中"], ["win", "赢"], ["loss", "输"]].map(x => '<button data-sf="' + x[0] + '" class="' + (SF === x[0] ? "on" : "") + '">' + x[1] + '</button>').join("") + '</div>';
   h += L.length ? L.map(sigBox).join("") : '<div class="empty">' + (all.length ? "这一类没有信号。" : "还没有信号。信号出来后会在这里，也会推送到 Telegram。") + '</div>';
   $("#t-sig").innerHTML = h;
@@ -1239,7 +1240,7 @@ function noData(t) {
   try { D = EMBEDDED || await fromHash(); } catch (e) { D = null; }
   if (!D || !D.v) return noData("这里没有数据。在 Telegram 里给 JARVIS 发 /app，再从那条消息打开。");
   if (D.v < 2) return noData("这是旧版 JARVIS 发来的数据。把电脑上的 JARVIS 升级到 v0.9 后再发 /app。");
-  D.mkts = D.mkts || []; CUR = (D.mkts[0] || {}).sym || null;
+  D.mkts = D.mkts || []; normCal(); CUR = (D.mkts[0] || {}).sym || null;
   document.body.classList.toggle("stale", stale());
   $("#gen").textContent = "数据 " + D.gen + (D.cut && D.cut.length ? " · 链接版省略了部分内容，文件版更完整" : "");
   header(); wire(); go("home");

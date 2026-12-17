@@ -371,7 +371,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outl
  <section class="tab" id="t-mkt"></section>
  <section class="tab" id="t-ai"></section>
  <section class="tab" id="t-sig"></section>
- <div class="foot">面板只看不改，没有下单功能 · <span id="gen"></span></div>
+ <div class="foot"><span id="gen"></span></div>
 </main>
 <div class="acct" id="acct"><div class="sheet" role="dialog" aria-label="账户"><div class="grab"></div><div id="acctb"></div><button class="close" data-close="acct">关闭</button></div></div>
 <div class="acct" id="sdet"><div class="sheet" role="dialog" aria-label="信号详情"><div class="grab"></div><div id="sdetb"></div></div></div>
@@ -558,7 +558,9 @@ function banners() {
   return h;
 }
 /* ---------- 桌面 ---------- */
-function greetWord() { return "Good morning"; }  /* 桌面问候固定，不跟时段跳（你定的） */
+function greetWord() {  /* VPS patch: follows Malaysia time (05-12 morning, 12-18 afternoon, else evening) */
+  let h; try { h = parseInt(new Intl.DateTimeFormat("en-US", {timeZone: "Asia/Kuala_Lumpur", hour: "numeric", hourCycle: "h23"}).format(new Date()), 10) % 24; } catch (e) { h = (new Date().getUTCHours() + 8) % 24; }
+  return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 18 ? "Good afternoon" : "Good evening"; }
 function coachStrip() {
   const c = D.coach; if (!c) return "";
   const w = (c.week || []).map(x => '<i class="' + (x.state === "ok" ? "ok" : x.state === "miss" ? "miss" : "") + '" title="' + esc(x.day) + '"></i>').join("");
@@ -913,7 +915,7 @@ function aiAnswer(r, q) {
   const card = '<div class="dpl" style="display:inline-block">JARVIS 的看法</div>' +
     (V ? '<div class="view ' + V[1] + '" style="margin-top:8px"><div class="vl">' + esc(m ? (m.zh || m.sym) + " · " + m.sym : "综合") + '</div><div class="vb">' + V[0] + '</div>' + esc(v.why || "") + '</div>' : "") +
     '<div class="aitx">' + esc(r.text || "") + '</div>' + (m ? tkx(m, null) : "") +
-    '<div class="why">只是看法，JARVIS 不会下单。和 /ask 用同一个 Claude、同一个每日次数。</div>';
+    '<div class="why">和 /ask 用同一个 Claude、同一个每日次数。</div>';
   add(card, "dec");
   if (m) { add('<div class="oq">想看哪一部分？</div>', "oq");
     add(['chart|chart|看图表', 'lv|layers|看关键位', 'news|news|看新闻', 'risk|alert|看风险'].map(x => { const [k, i, t] = x.split("|"); return '<button data-opt="' + k + '|' + esc(m.sym) + '">' + ic(i) + t + '</button>'; }).join(""), "opts"); }
@@ -970,7 +972,7 @@ function decision(m, q) {
     '<div class="drow"><span>新闻</span><p>' + (nws ? esc(nws.title) + "（" + esc(nws.src) + "）" : "最近没有直接提到 " + esc(m.sym) + " 的新闻。") + '</p></div>' +
     '<div class="drow"><span>风险</span><p>' + (ev ? esc(when(ev.ts)) + " " + esc(ev.c + " " + ev.title) + "，前后小心。" : "24 小时内没有高影响数据。") + (D.coach && D.coach.stop ? "今天已到纪律上限。" : "") + '</p></div>' +
     (closes ? '<div class="dsc">' + spark(closes, v[1], 44) + '<span>' + (m.bars.H1 ? "H1 收盘价" : "M5 收盘价") + '</span></div>' : "") +
-    tkx(m, null) + '<div class="why">只是看法，JARVIS 不会下单。</div>' + more(q);
+    tkx(m, null) + more(q);
   add(card, "dec");
   add('<div class="oq">想看哪一部分？</div>', "oq");
   add(['chart|chart|看图表', 'lv|layers|看关键位', 'news|news|看新闻', 'risk|alert|看风险'].map(x => { const [k, i, t] = x.split("|"); return '<button data-opt="' + k + '|' + esc(m.sym) + '">' + ic(i) + t + '</button>'; }).join(""), "opts");

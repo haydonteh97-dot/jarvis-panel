@@ -731,6 +731,7 @@ function oddsCard(m) {
 }
 const VOTE = [["BUY", "看多", "up"], ["SELL", "看空", "dn"], ["WAIT", "观望", "fl"]];
 function voteCard(m) {
+  if (D.role === "member") return "";  /* VPS patch: votes are the owner's own */
   const mine = ((D.votes || {}).v || {})[m.sym], eb = m.eng ? m.eng.buy || 0 : null, es = m.eng ? m.eng.sell || 0 : null, tot = (eb || 0) + (es || 0);
   const bar = m.eng && tot ? '<div class="sbar"><i style="width:' + (eb / tot * 100) + '%;background:var(--up)"></i><i style="width:' + (es / tot * 100) + '%;background:var(--dn)"></i></div><div class="rngl"><span class="up">ENGINE 偏多 ' + Math.round(eb / tot * 100) + '%</span><span class="dn">偏空 ' + Math.round(es / tot * 100) + '%</span></div>' : "";
   const on = hasApi();
@@ -1037,40 +1038,54 @@ function ladder(s) {
   if (path) svg += '<polyline fill="none" stroke="#6aa6f5" stroke-width="2" points="' + path.map((v, i) => (i / (path.length - 1) * 228).toFixed(1) + "," + y(v).toFixed(1)).join(" ") + '"/>';
   return svg + '</svg>' + (path ? '<div class="why">蓝线：信号之后的 M5 收盘价</div>' : "");
 }
-/* VPS patch: 交易思路卡 (read only, no order path) */
+/* VPS patch: 交易思路卡 (light premium style C; read only, no order path) */
 function ideaCard(s) {
   const m = mk(s.sym), p = P(m), buy = s.side === "BUY", d = s.d;
+  const C = { bg: "#F6F3EC", card: "#FFFFFF", ln: "#E4DED2", ink: "#16181D", sub: "#5E6470", gold: "#9A6B12", buy: "#1F6FC2", sell: "#C2491F", trk: "#ECE7DD", sl: "#B42318", tp: "#3C7A57" };
+  const side = buy ? C.buy : C.sell, FT = "'Space Grotesk','Inter',system-ui,-apple-system,'Segoe UI',sans-serif", NUM = "font-variant-numeric:tabular-nums;font-feature-settings:'tnum'";
   const pair = /^[A-Z]{6}$/.test(s.sym) ? s.sym.slice(0, 3) + "/" + s.sym.slice(3) : s.sym;
   const nb = s.f && s.f.b ? s.f.b.filter(Boolean).length : null, ns = s.f && s.f.s ? s.f.s.filter(Boolean).length : null;
   const arc = (v, lbl, col) => { const L = Math.PI * 40, on = Math.max(0, Math.min(1, v)) * L;
-    return '<div style="text-align:center"><svg viewBox="0 0 100 58" style="width:96px;height:56px"><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#212b3a" stroke-width="9" stroke-linecap="round"/>' +
-      (on < 1 ? "" : '<path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="' + col + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + on.toFixed(1) + ' ' + L.toFixed(1) + '"/>') +
-      '<text x="50" y="48" text-anchor="middle" fill="' + col + '" font-size="17" font-weight="700">' + Math.round(v * 100) + '%</text></svg><div style="font-size:12px;color:var(--mut);font-weight:600">' + lbl + '</div></div>'; };
-  let h = '<div class="card" style="margin:0 0 12px"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px;font-family:var(--mono)">' + esc(pair) + '</b>' +
-    '<span style="margin-left:auto;font:600 16px var(--mono)">' + f(p, d) + '</span></div><div class="why" style="margin-top:2px">现价 · ' + esc(D.gen || "") + '</div>';
-  if (nb != null && ns != null && nb + ns > 0)
-    h += '<div style="display:flex;justify-content:space-around;margin:10px 0 2px">' + arc(nb / (nb + ns), "BUY", "#22c55e") + arc(ns / (nb + ns), "SELL", "#ef4444") + '</div><div class="why" style="text-align:center;margin-top:0">指标检查 ' + nb + ' 个偏多 · ' + ns + ' 个偏空</div>';
+    return '<div style="text-align:center"><svg viewBox="0 0 100 58" style="width:104px;height:60px"><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="' + C.trk + '" stroke-width="8" stroke-linecap="round"/>' +
+      (on < 1 ? "" : '<path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="' + col + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + on.toFixed(1) + ' ' + L.toFixed(1) + '"/>') +
+      '<text x="50" y="47" text-anchor="middle" fill="' + col + '" font-size="18" font-weight="700" style="font-family:' + FT.replace(/"/g, "") + '">' + Math.round(v * 100) + '%</text></svg>' +
+      '<div style="font-size:11px;letter-spacing:.12em;color:' + C.sub + ';font-weight:600">' + lbl + '</div></div>'; };
   const zone = s.zone ? f(Math.min(s.zone[0], s.zone[1]), d) + "–" + f(Math.max(s.zone[0], s.zone[1]), d) : f(s.entry, d);
-  h += '<div style="margin:12px 0 4px;font-size:16px;font-weight:700;color:' + (buy ? "var(--up)" : "var(--dn)") + '">' + (buy ? "Buy" : "Sell") + ' idea on ' + esc(pair) + '</div>' +
-    '<div class="sdd" style="margin:0 0 8px">在 ' + zone + ' 附近' + (buy ? "做多" : "做空") + '，止损 ' + f(s.sl, d) + '，目标 ' + [s.tp, s.tp2, s.tp3].filter(num).map(x => f(x, d)).join(" / ") + '。</div>';
-  const lv = [[s.tp3, "TP3", "#86efac"], [s.tp2, "TP2", "#4ade80"], [s.tp, "TP1", "#22c55e"], [s.entry, "ENTRY", "#d4af37"], [s.sl, "SL", "#ef4444"]].filter(x => num(x[0]));
+  let h = '<div style="background:' + C.bg + ';border-radius:20px;padding:12px;margin:0 0 12px;font-family:' + FT + ';color:' + C.ink + '">' +
+    '<div style="background:' + C.card + ';border:1px solid ' + C.ln + ';border-radius:20px;box-shadow:0 8px 28px rgba(22,24,29,.07),0 1px 2px rgba(22,24,29,.04);padding:16px 16px 6px">' +
+    '<div style="display:flex;align-items:flex-start;gap:8px"><div><div style="font-size:19px;font-weight:700;letter-spacing:.01em">' + esc(pair) + '</div>' +
+    '<div style="font-size:12px;color:' + C.sub + ';margin-top:2px">' + esc((s.tf ? s.tf + " · " : "") + when(s.ts)) + '</div></div>' +
+    '<span style="margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.14em;color:' + C.gold + ';border:1px solid ' + C.gold + ';background:rgba(154,107,18,.07);border-radius:99px;padding:4px 10px;white-space:nowrap">LIMIT ORDER</span></div>' +
+    '<div style="font-size:32px;font-weight:700;color:' + C.gold + ';margin:10px 0 0;' + NUM + '">' + f(p, d) + '</div>' +
+    '<div style="font-size:11px;color:' + C.sub + '">现价 · ' + esc(D.gen || "") + '</div>';
+  if (nb != null && ns != null && nb + ns > 0)
+    h += '<div style="display:flex;justify-content:space-around;margin:14px 0 4px">' + arc(nb / (nb + ns), "BUY", C.buy) + arc(ns / (nb + ns), "SELL", C.sell) + '</div>';
+  h += '<div style="font-size:15px;margin:12px 0 6px;line-height:1.5"><b style="color:' + side + '">' + (buy ? "Buy" : "Sell") + ' idea on ' + esc(pair) + '</b><span style="color:' + C.sub + '">，在下方价位附近进场</span></div>';
+  const lv = [[s.tp3, "TP3", C.tp, 1], [s.tp2, "TP2", C.tp, 1], [s.tp, "TP1", C.tp, 1], [s.entry, "ENTRY", C.gold, 0], [s.sl, "SL", C.sl, 1]].filter(x => num(x[0]));
   const bars = m && m.bars && m.bars.M5 ? m.bars.M5.filter(b => b[0] >= s.ts - 3 * 3600) : [], cl = bars.map(b => b[4]);
   if (lv.length) {
-    const vals = lv.map(x => x[0]).concat(cl), lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, H = 150, W = 236, y = v => (8 + (hi - v) / r * (H - 16)).toFixed(1);
-    let svg = '<svg viewBox="0 0 300 ' + H + '" style="width:100%;height:auto;display:block">' + lv.map(x => '<line x1="0" x2="' + W + '" y1="' + y(x[0]) + '" y2="' + y(x[0]) + '" stroke="' + x[2] + '" stroke-dasharray="4 3" stroke-width="1.2"/><text x="300" y="' + (+y(x[0]) + 4) + '" text-anchor="end" fill="' + x[2] + '" font-size="11" font-weight="600">' + x[1] + '</text>').join("");
+    const vals = lv.map(x => x[0]).concat(cl), lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, H = 168, XH = 176, XE = 248, y = v => (10 + (hi - v) / r * (H - 20)).toFixed(1);
+    let svg = '<svg viewBox="0 0 320 ' + H + '" style="width:100%;height:auto;display:block">' +
+      lv.map(x => '<line x1="0" x2="' + XE + '" y1="' + y(x[0]) + '" y2="' + y(x[0]) + '" stroke="' + x[2] + '" stroke-width="' + (x[3] ? 1 : 1.6) + '"' + (x[3] ? ' stroke-dasharray="4 4"' : "") + '/>' +
+        '<text x="318" y="' + (+y(x[0]) + 4) + '" text-anchor="end" fill="' + x[2] + '" font-size="11" font-weight="600" style="letter-spacing:.06em">' + x[1] + '</text>').join("");
+    let last = num(p) ? p : s.entry, lx = XH;
     if (cl.length > 1) {
-      const t0 = bars[0][0], t1 = bars[bars.length - 1][0] || t0 + 1, X = t => ((t - t0) / ((t1 - t0) || 1) * W).toFixed(1);
-      if (s.ts >= t0 && s.ts <= t1) svg += '<line x1="' + X(s.ts) + '" x2="' + X(s.ts) + '" y1="0" y2="' + H + '" stroke="#8592a6" stroke-dasharray="2 3"/>';
-      svg += '<polyline fill="none" stroke="#6aa6f5" stroke-width="2" points="' + bars.map(b => X(b[0]) + "," + y(b[4])).join(" ") + '"/>';
-    }
-    h += svg + '</svg>' + (cl.length > 1 ? '<div class="why" style="margin-top:2px">蓝线：M5 收盘价 · 灰色虚线：信号时间</div>' : "");
+      const t0 = bars[0][0], t1 = bars[bars.length - 1][0], X = t => ((t - t0) / ((t1 - t0) || 1) * XH).toFixed(1);
+      if (s.ts >= t0 && s.ts <= t1) svg += '<line x1="' + X(s.ts) + '" x2="' + X(s.ts) + '" y1="4" y2="' + (H - 4) + '" stroke="' + C.ln + '" stroke-dasharray="2 3"/>';
+      svg += '<polyline fill="none" stroke="' + C.ink + '" stroke-width="1.6" stroke-linejoin="round" points="' + bars.map(b => X(b[0]) + "," + y(b[4])).join(" ") + '"/>';
+      last = cl[cl.length - 1];
+    } else lx = 60;
+    const path = [[lx, last], [lx + (XE - lx) * .3, s.entry], [lx + (XE - lx) * .55, s.tp], [lx + (XE - lx) * .78, s.tp2], [XE, s.tp3]].filter(x => num(x[1]));
+    svg += '<polyline fill="none" stroke="' + side + '" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" points="' + path.map(x => x[0].toFixed(1) + "," + y(x[1])).join(" ") + '"/>' +
+      '<circle cx="' + lx.toFixed(1) + '" cy="' + y(last) + '" r="3" fill="' + side + '"/>';
+    h += svg + '</svg><div style="font-size:11px;color:' + C.sub + ';margin-top:4px">黑线：M5 收盘价 · ' + (buy ? "蓝" : "橙红") + '色虚线：预期路线（只是参考）</div>';
   }
-  h += '<div class="sdl" style="margin-top:8px">' + [["ENTRY", zone, ""], ["STOP", f(s.sl, d), "dn"], ["TP1", f(s.tp, d), "up"], ["TP2", f(s.tp2, d), "up"], ["TP3", f(s.tp3, d), "up"]]
-    .map(x => '<div><span>' + x[0] + '</span><b class="' + x[2] + '">' + x[1] + '</b></div>').join("") + '</div>' +
-    '<div class="why" style="text-align:center;margin-top:10px;font-size:12px">以上仅为分析参考，不构成投资建议，交易有风险，请自行判断。</div></div>';
+  h += '<div style="margin-top:10px">' + [["ENTRY", zone, C.gold], ["STOP", f(s.sl, d), C.ink], ["TP1", f(s.tp, d), C.ink], ["TP2", f(s.tp2, d), C.ink], ["TP3", f(s.tp3, d), C.ink]]
+    .map((x, i) => '<div style="display:flex;align-items:center;padding:11px 2px;' + (i ? "border-top:1px solid " + C.ln : "") + '"><span style="font-size:12px;letter-spacing:.1em;color:' + C.sub + ';font-weight:600">' + x[0] + '</span>' +
+      '<b style="margin-left:auto;font-family:ui-monospace,\'SF Mono\',Menlo,Consolas,monospace;font-size:15px;font-weight:600;color:' + x[2] + ';' + NUM + '">' + x[1] + '</b></div>').join("") + '</div></div>' +
+    '<div style="text-align:center;font-size:11px;color:' + C.sub + ';margin:10px 4px 0;line-height:1.5">以上仅为分析参考，不构成投资建议，交易有风险，请自行判断。</div></div>';
   return h;
-}
-function openSig(key) {
+}function openSig(key) {
   const s = findSig(key); if (!s) return;
   const st = s.oc === "OPEN" ? "open" : s.oc === "WIN" ? "win" : s.oc === "LOSS" ? "loss" : "g", m = mk(s.sym);
   const risk = Math.abs(s.entry - s.sl), rr = risk ? Math.abs(s.tp - s.entry) / risk : null;
@@ -1088,6 +1103,14 @@ function sheet(id, on) { $("#" + id).classList.toggle("on", on); document.body.c
 
 /* ---------- 账户 ---------- */
 function acctSheet() {
+  if (D.role === "member") {  /* VPS patch: members see their own quota, never the owner's account */
+    const q = D.quota || {};
+    $("#acctb").innerHTML = '<div class="ah"><span class="avc big">' + esc((D.name || "J").charAt(0).toUpperCase()) + '</span><div><b style="font-size:17px">' + esc(D.name || "会员") + '</b><div class="meta"><span class="tag open">会员</span></div></div></div>' +
+      '<div class="row">今天问 JARVIS<span>' + (num(q.used) ? q.used : 0) + ' / ' + (q.limit || 10) + ' 次</span></div><div class="row">权限<span>只看分析，不下单、不改设定</span></div>' +
+      '<div class="dlab">在聊天里用</div>' + [["/app", "刷新这个面板"], ["/ask 问题", "问 JARVIS"], ["/news", "新闻"], ["/calendar", "经济日历"], ["/levels", "关键位"]].map(x => '<div class="row"><code>' + x[0] + '</code><span>' + x[1] + '</span></div>').join("") +
+      '<div class="why" style="text-align:center;margin-top:10px">以上仅为分析参考，不构成投资建议，交易有风险，请自行判断。</div>';
+    return sheet("acct", true);
+  }
   const a = D.acct || {}, c = D.coach, cur = a.cur ? " " + a.cur : "";
   let h = '<div class="ah"><span class="avc big">' + esc((D.name || "J").charAt(0).toUpperCase()) + '</span><div><b style="font-size:17px">' + esc(D.name || "JARVIS") + '</b><div class="meta">' + (a.type ? '<span class="tag open">' + esc(String(a.type).toUpperCase()) + '</span>' : "") + esc(a.server || "") + '</div></div></div>';
   if (num(a.bal) || num(a.eq)) h += '<div class="kv"><div>余额<b>' + f(a.bal, 2) + '</b></div><div>净值<b>' + f(a.eq, 2) + '</b></div><div>浮动<b class="' + ((a.pl || 0) >= 0 ? "up" : "dn") + '">' + sg(a.pl, 2) + '</b></div></div><div class="why">单位' + esc(cur || "：账户货币") + ' · 数据 ' + esc(D.gen) + '</div>';

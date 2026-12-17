@@ -1037,12 +1037,45 @@ function ladder(s) {
   if (path) svg += '<polyline fill="none" stroke="#6aa6f5" stroke-width="2" points="' + path.map((v, i) => (i / (path.length - 1) * 228).toFixed(1) + "," + y(v).toFixed(1)).join(" ") + '"/>';
   return svg + '</svg>' + (path ? '<div class="why">蓝线：信号之后的 M5 收盘价</div>' : "");
 }
+/* VPS patch: 交易思路卡 (read only, no order path) */
+function ideaCard(s) {
+  const m = mk(s.sym), p = P(m), buy = s.side === "BUY", d = s.d;
+  const pair = /^[A-Z]{6}$/.test(s.sym) ? s.sym.slice(0, 3) + "/" + s.sym.slice(3) : s.sym;
+  const nb = s.f && s.f.b ? s.f.b.filter(Boolean).length : null, ns = s.f && s.f.s ? s.f.s.filter(Boolean).length : null;
+  const arc = (v, lbl, col) => { const L = Math.PI * 40, on = Math.max(0, Math.min(1, v)) * L;
+    return '<div style="text-align:center"><svg viewBox="0 0 100 58" style="width:96px;height:56px"><path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#212b3a" stroke-width="9" stroke-linecap="round"/>' +
+      (on < 1 ? "" : '<path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="' + col + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + on.toFixed(1) + ' ' + L.toFixed(1) + '"/>') +
+      '<text x="50" y="48" text-anchor="middle" fill="' + col + '" font-size="17" font-weight="700">' + Math.round(v * 100) + '%</text></svg><div style="font-size:12px;color:var(--mut);font-weight:600">' + lbl + '</div></div>'; };
+  let h = '<div class="card" style="margin:0 0 12px"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px;font-family:var(--mono)">' + esc(pair) + '</b>' +
+    '<span style="margin-left:auto;font:600 16px var(--mono)">' + f(p, d) + '</span></div><div class="why" style="margin-top:2px">现价 · ' + esc(D.gen || "") + '</div>';
+  if (nb != null && ns != null && nb + ns > 0)
+    h += '<div style="display:flex;justify-content:space-around;margin:10px 0 2px">' + arc(nb / (nb + ns), "BUY", "#22c55e") + arc(ns / (nb + ns), "SELL", "#ef4444") + '</div><div class="why" style="text-align:center;margin-top:0">指标检查 ' + nb + ' 个偏多 · ' + ns + ' 个偏空</div>';
+  const zone = s.zone ? f(Math.min(s.zone[0], s.zone[1]), d) + "–" + f(Math.max(s.zone[0], s.zone[1]), d) : f(s.entry, d);
+  h += '<div style="margin:12px 0 4px;font-size:16px;font-weight:700;color:' + (buy ? "var(--up)" : "var(--dn)") + '">' + (buy ? "Buy" : "Sell") + ' idea on ' + esc(pair) + '</div>' +
+    '<div class="sdd" style="margin:0 0 8px">在 ' + zone + ' 附近' + (buy ? "做多" : "做空") + '，止损 ' + f(s.sl, d) + '，目标 ' + [s.tp, s.tp2, s.tp3].filter(num).map(x => f(x, d)).join(" / ") + '。</div>';
+  const lv = [[s.tp3, "TP3", "#86efac"], [s.tp2, "TP2", "#4ade80"], [s.tp, "TP1", "#22c55e"], [s.entry, "ENTRY", "#d4af37"], [s.sl, "SL", "#ef4444"]].filter(x => num(x[0]));
+  const bars = m && m.bars && m.bars.M5 ? m.bars.M5.filter(b => b[0] >= s.ts - 3 * 3600) : [], cl = bars.map(b => b[4]);
+  if (lv.length) {
+    const vals = lv.map(x => x[0]).concat(cl), lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, H = 150, W = 236, y = v => (8 + (hi - v) / r * (H - 16)).toFixed(1);
+    let svg = '<svg viewBox="0 0 300 ' + H + '" style="width:100%;height:auto;display:block">' + lv.map(x => '<line x1="0" x2="' + W + '" y1="' + y(x[0]) + '" y2="' + y(x[0]) + '" stroke="' + x[2] + '" stroke-dasharray="4 3" stroke-width="1.2"/><text x="300" y="' + (+y(x[0]) + 4) + '" text-anchor="end" fill="' + x[2] + '" font-size="11" font-weight="600">' + x[1] + '</text>').join("");
+    if (cl.length > 1) {
+      const t0 = bars[0][0], t1 = bars[bars.length - 1][0] || t0 + 1, X = t => ((t - t0) / ((t1 - t0) || 1) * W).toFixed(1);
+      if (s.ts >= t0 && s.ts <= t1) svg += '<line x1="' + X(s.ts) + '" x2="' + X(s.ts) + '" y1="0" y2="' + H + '" stroke="#8592a6" stroke-dasharray="2 3"/>';
+      svg += '<polyline fill="none" stroke="#6aa6f5" stroke-width="2" points="' + bars.map(b => X(b[0]) + "," + y(b[4])).join(" ") + '"/>';
+    }
+    h += svg + '</svg>' + (cl.length > 1 ? '<div class="why" style="margin-top:2px">蓝线：M5 收盘价 · 灰色虚线：信号时间</div>' : "");
+  }
+  h += '<div class="sdl" style="margin-top:8px">' + [["ENTRY", zone, ""], ["STOP", f(s.sl, d), "dn"], ["TP1", f(s.tp, d), "up"], ["TP2", f(s.tp2, d), "up"], ["TP3", f(s.tp3, d), "up"]]
+    .map(x => '<div><span>' + x[0] + '</span><b class="' + x[2] + '">' + x[1] + '</b></div>').join("") + '</div>' +
+    '<div class="why" style="text-align:center;margin-top:10px;font-size:12px">以上仅为分析参考，不构成投资建议，交易有风险，请自行判断。</div></div>';
+  return h;
+}
 function openSig(key) {
   const s = findSig(key); if (!s) return;
   const st = s.oc === "OPEN" ? "open" : s.oc === "WIN" ? "win" : s.oc === "LOSS" ? "loss" : "g", m = mk(s.sym);
   const risk = Math.abs(s.entry - s.sl), rr = risk ? Math.abs(s.tp - s.entry) / risk : null;
   const b = s.f && s.f.b ? s.f.b.filter(Boolean).length : null, sl = s.f && s.f.s ? s.f.s.filter(Boolean).length : null;
-  $("#sdetb").innerHTML = '<div class="sdh"><div class="sdt"><span class="coin">' + esc(s.sym.charAt(0)) + '</span><div><div class="ttl2">' + esc(s.sym) + '</div><div class="meta">' + esc(when(s.ts)) + '</div></div></div><button class="x" data-close="sdet" aria-label="关闭">✕</button></div>' +
+  $("#sdetb").innerHTML = '<div class="sdh"><div class="sdt"><span class="coin">' + esc(s.sym.charAt(0)) + '</span><div><div class="ttl2">' + esc(s.sym) + '</div><div class="meta">' + esc(when(s.ts)) + '</div></div></div><button class="x" data-close="sdet" aria-label="关闭">✕</button></div>' + ideaCard(s) +
     '<div class="sdir ' + (s.side === "BUY" ? "up" : "dn") + '">' + (s.side === "BUY" ? "BUY 做多" : "SELL 做空") + '</div><span class="stp ' + st + '">' + esc(s.out) + (num(s.r) && s.oc !== "OPEN" ? " " + sg(s.r, 2) + "R" : "") + '</span>' +
     (b != null ? donut(b, sl) : "") + (s.why ? '<div class="sdd">' + esc(s.why) + '</div>' : "") +
     '<div class="sdl"><div class="hil"><span>入场</span><b>' + f(s.entry, s.d) + '</b></div><div><span>止损</span><b class="dn">' + f(s.sl, s.d) + '</b></div><div><span>目标 TP1</span><b class="up">' + f(s.tp, s.d) + '</b></div><div><span>风险回报</span><b>' + (rr ? "1 : " + f(rr, 2) : "—") + '</b></div></div>' +

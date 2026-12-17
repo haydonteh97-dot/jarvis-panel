@@ -1240,7 +1240,14 @@ function noData(t) {
   document.body.classList.toggle("stale", stale());
   $("#gen").textContent = "数据 " + D.gen + (D.cut && D.cut.length ? " · 链接版省略了部分内容，文件版更完整" : "");
   header(); wire(); go("home");
-  if (hasApi() && D.cut && D.cut.some(k => k === "news" || k === "src")) setTimeout(refresh, 400);  // VPS patch: link drops news/src -> fetch full data once
+  // VPS patch: the link drops news/src and may be old; fetch full data once Telegram's signed initData is ready
+  const need = () => hasApi() && (stale() || (D.cut && D.cut.some(k => k === "news" || k === "src")));
+  if (need()) { let n = 0; const k = setInterval(() => { n++; const w = tg();
+    if ((w && w.initData) || n >= 40) { clearInterval(k); refresh(); } }, 250); }
+  const onBack = () => { if (need()) refresh(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) onBack(); });
+  const hook = setInterval(() => { const w = tg(); if (w && w.onEvent) { clearInterval(hook); try { w.onEvent("activated", onBack); } catch (e) {} } }, 500);
+  setTimeout(() => clearInterval(hook), 20000);
 })();
 </script>
 </body></html>

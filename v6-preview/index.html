@@ -454,10 +454,101 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter
 .pb6 em{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#e8edf5;box-shadow:0 0 0 3px rgba(212,175,55,.35)}
 .pl6{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mut);font-family:var(--mono);font-variant-numeric:tabular-nums}.pl6 .up{color:#4ade80}.pl6 .dn{color:#f87171}
 .no6{font-size:14px;color:var(--mut);padding:4px 0}
+.cl6{width:26px;height:26px;flex:none;display:block;border-radius:22%;box-shadow:0 0 10px rgba(80,150,255,.35)}#ld6{position:fixed;inset:0;z-index:9999;background:#030814;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease}#ld6.out{opacity:0;pointer-events:none}#ld6 canvas{width:min(64vw,300px);height:min(64vw,300px);border-radius:22%}
 </style></head><body>
+<div id="ld6" aria-hidden="true"><canvas id="ldc6"></canvas></div>
+<script>
+/* AI CORE icon (v6, 2026-12-18): canvas particle sphere. core6(canvas, {css, text, bg, round, still}) */
+function core6(cv, o) {
+  o = o || {};
+  const css = o.css || 64, dpr = o.dpr || Math.min(3, window.devicePixelRatio || 1);
+  const small = css < 100, text = !!o.text && !small, bg = o.bg !== false;
+  const W = Math.round(css * dpr), H = W;
+  cv.width = W; cv.height = H;
+  if (!o.fixed) { cv.style.width = css + "px"; cv.style.height = css + "px"; }
+  const g = cv.getContext("2d");
+  const N = small ? (css < 48 ? 160 : 320) : 900, GA = Math.PI * (3 - Math.sqrt(5)), P = [];
+  for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * GA;
+    P.push([Math.cos(th) * r, y, Math.sin(th) * r, (i * 1.7) % 6.283]); }
+  const TX = .35, cX = Math.cos(TX), sX = Math.sin(TX);
+  const SERIF = '"Bodoni Moda","Bodoni 72","Didot","Bodoni MT","Times New Roman",serif';
+  function spaced(s, x, y, sp) {
+    let w = 0; for (const ch of s) w += g.measureText(ch).width + sp; w -= sp;
+    let cx = x - w / 2; for (const ch of s) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + sp; }
+  }
+  function frame(t) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.save();
+    if (bg) {
+      if (o.round !== false) { const rr = W * .22; g.beginPath(); g.moveTo(rr, 0); g.arcTo(W, 0, W, H, rr); g.arcTo(W, H, 0, H, rr); g.arcTo(0, H, 0, 0, rr); g.arcTo(0, 0, W, 0, rr); g.closePath(); g.clip(); }
+      const b = g.createRadialGradient(W / 2, H * (text ? .4 : .45), 0, W / 2, H * (text ? .4 : .45), W * .78);
+      b.addColorStop(0, "#0f2a66"); b.addColorStop(.5, "#071634"); b.addColorStop(1, "#030814");
+      g.fillStyle = b; g.fillRect(0, 0, W, H);
+    }
+    const cx = W / 2, cy = H * (text ? .43 : .5), br = 1 + .03 * Math.sin(t * 1.6);
+    const R = W * (text ? .24 : (small ? .33 : .3)) * br, lw = Math.max(1, W / 380);
+    // halo
+    const hl = g.createRadialGradient(cx, cy, R * .2, cx, cy, R * 1.95);
+    hl.addColorStop(0, "rgba(80,150,255,.55)"); hl.addColorStop(.55, "rgba(80,150,255,.18)"); hl.addColorStop(1, "rgba(80,150,255,0)");
+    g.fillStyle = hl; g.beginPath(); g.arc(cx, cy, R * 1.95, 0, 6.283); g.fill();
+    // orbits: [tilt, speed, phase]
+    const OR = [[-.38, .9, 0], [.42, -.7, 2.2]], ORX = R * 1.42, ORY = R * .4, dots = [];
+    g.lineWidth = lw; g.strokeStyle = "rgba(120,180,255,.35)";
+    for (const [a, sp, ph] of OR) {
+      g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath(); g.ellipse(0, 0, ORX, ORY, 0, 0, 6.283); g.stroke(); g.restore();
+      const u = t * sp + ph, ex = Math.cos(u) * ORX, ey = Math.sin(u) * ORY;
+      dots.push([cx + ex * Math.cos(a) - ey * Math.sin(a), cy + ex * Math.sin(a) + ey * Math.cos(a), Math.sin(u)]);
+    }
+    const dot = (d) => { const rd = Math.max(1.2, W / 150) * (d[2] > 0 ? 1 : .75), al = d[2] > 0 ? 1 : .55;
+      const q = g.createRadialGradient(d[0], d[1], 0, d[0], d[1], rd * 4);
+      q.addColorStop(0, "rgba(255,255,255," + al + ")"); q.addColorStop(.25, "rgba(170,215,255," + (al * .7) + ")"); q.addColorStop(1, "rgba(120,180,255,0)");
+      g.fillStyle = q; g.beginPath(); g.arc(d[0], d[1], rd * 4, 0, 6.283); g.fill(); };
+    dots.forEach(d => { if (d[2] <= 0) dot(d); });
+    // sphere
+    const ry = t * .35, cY = Math.cos(ry), sY = Math.sin(ry), ps = Math.max(.6, W / 420) * (small ? 1.5 : 1);
+    g.globalCompositeOperation = "lighter";
+    for (const p of P) {
+      const x1 = p[0] * cY - p[2] * sY, z1 = p[0] * sY + p[2] * cY;
+      const y2 = p[1] * cX - z1 * sX, z2 = p[1] * sX + z1 * cX, d = (z2 + 1) / 2;
+      const tw = .78 + .22 * Math.sin(t * 2.6 + p[3]);
+      const al = (.12 + .88 * d * d) * tw, s = ps * (.55 + 1.45 * d);
+      g.fillStyle = "rgba(" + Math.round(120 + 100 * d) + "," + Math.round(180 + 60 * d) + ",255," + al.toFixed(3) + ")";
+      g.beginPath(); g.arc(cx + x1 * R, cy - y2 * R, s, 0, 6.283); g.fill();
+    }
+    // core
+    const k = g.createRadialGradient(cx, cy, 0, cx, cy, R * .22);
+    k.addColorStop(0, "rgba(255,255,255,1)"); k.addColorStop(.3, "rgba(200,228,255,.75)"); k.addColorStop(1, "rgba(120,180,255,0)");
+    g.fillStyle = k; g.beginPath(); g.arc(cx, cy, R * .22, 0, 6.283); g.fill();
+    g.globalCompositeOperation = "source-over";
+    dots.forEach(d => { if (d[2] > 0) dot(d); });
+    if (text) {
+      g.textAlign = "left"; g.textBaseline = "alphabetic";
+      const fs = W * .145; g.font = "700 " + fs + "px " + SERIF;
+      const ty = H * .815, lg = g.createLinearGradient(0, ty - fs * .75, 0, ty);
+      lg.addColorStop(0, "#ffffff"); lg.addColorStop(1, "#8fb8ff");
+      g.fillStyle = lg; g.shadowColor = "rgba(80,150,255,.35)"; g.shadowBlur = W * .02;
+      spaced("APEX", cx, ty, W * .012); g.shadowBlur = 0;
+      g.font = "500 " + (W * .04) + 'px "Segoe UI","Helvetica Neue",Arial,sans-serif';
+      g.fillStyle = "rgba(160,200,255,.85)"; spaced("AI CORE", cx, H * .885, W * .022);
+    }
+    g.restore();
+  }
+  const still = o.still || matchMedia("(prefers-reduced-motion: reduce)").matches, T0 = 2.4;
+  if (still) { frame(T0); return { stop() {} }; }
+  let on = true, t0 = null;
+  const step = (ts) => { if (!on) return; if (!cv.isConnected) return; if (t0 === null) t0 = ts; frame(T0 + (ts - t0) / 1000); requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  return { stop() { on = false; } };
+}
+var LD6 = (function () { const c = document.getElementById("ldc6"), css = Math.min(300, Math.round(innerWidth * .64)) || 300;
+  c.style.width = css + "px"; c.style.height = css + "px"; return { a: core6(c, {css: css, text: true, fixed: true}), t: Date.now() }; })();
+function hideLd6() { const el = document.getElementById("ld6"); if (!el || el.classList.contains("out")) return;
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => { LD6.a.stop(); el.remove(); }, 600); }, Math.max(0, 900 - (Date.now() - LD6.t))); }
+setTimeout(hideLd6, 8000);
+</script>
+
 <header><div class="hin">
  <div class="hrow">
-  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21.5 20h-19z" fill="none" stroke="#d4af37" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 15h7" stroke="#d4af37" stroke-width="1.8" stroke-linecap="round"/></svg>
+  <canvas class="cl6" id="lg6" aria-hidden="true"></canvas>
   <div class="logo">AI CORE</div>
   <div class="bd" id="bdg"></div>
   <button class="av" id="avb" aria-label="账户"><span class="avc" id="avc">J</span></button>
@@ -1553,6 +1644,7 @@ async function fromHash() {
   return JSON.parse(await new Response(stream).text());
 }
 function noData(t) {
+  hideLd6(); try { core6(document.getElementById("lg6"), {css: 26}); } catch (e) {}
   $("main").innerHTML = '<div class="card" style="margin-top:20px"><div class="empty">' + esc(t) + '</div></div>';
   $("#nav").style.display = "none";
 }
@@ -1565,7 +1657,7 @@ function noData(t) {
   D.mkts = D.mkts || []; normCal(); CUR = (D.mkts[0] || {}).sym || null;
   document.body.classList.toggle("stale", stale());
   $("#gen").textContent = "数据 " + D.gen + (D.cut && D.cut.length ? " · 链接版省略了部分内容，文件版更完整" : "");
-  header(); wire(); go("home");
+  header(); wire(); go("home"); hideLd6(); try { core6(document.getElementById("lg6"), {css: 26}); } catch (e) {}
   // VPS patch: the link drops news/src and may be old; fetch full data once Telegram's signed initData is ready
   const need = () => hasApi() && (stale() || (D.cut && D.cut.some(k => k === "news" || k === "src")));
   if (need()) { let n = 0; const k = setInterval(() => { n++; const w = tg();

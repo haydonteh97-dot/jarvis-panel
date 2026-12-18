@@ -370,6 +370,7 @@ nav button.j svg circle:last-child{animation-duration:24s!important}
 
 /* ===== v6 preview: vivid layer (colour capsules + motion); everything else is the normal JARVIS panel ===== */
 .bdg.v6{color:#c4b5fd;border-color:#5b4a9e;background:rgba(124,58,237,.16)}
+.rk6{margin-top:6px;font-size:12px;color:var(--sub,#94a3b8);font-variant-numeric:tabular-nums}.rk6 b{color:var(--ink,#e2e8f0)}
 .bdg.ok{background:rgba(34,197,94,.12)}
 .bdg.demo.live{color:#04130a;background:linear-gradient(90deg,#22c55e,#4ade80);border-color:#4ade80;font-weight:700;animation:live6 1.8s ease-in-out infinite}
 @keyframes live6{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}50%{box-shadow:0 0 0 6px rgba(74,222,128,0)}}
@@ -615,14 +616,16 @@ function greetWord() {  /* VPS patch: follows Malaysia time (05-12 morning, 12-1
 function coachStrip() {
   const c = D.coach; if (!c) return "";
   const w = (c.week || []).map(x => '<i class="' + (x.state === "ok" ? "ok" : x.state === "miss" ? "miss" : "") + '" title="' + esc(x.day) + '"></i>').join("");
-  const st = c.stop ? '<b class="dn">今天到上限了，休息</b>' : c.rest ? '<b>今天休息</b>' : c.target_hit ? '<b class="up">今天目标达到</b>' : '<b>' + c.n + '/' + c.max + ' 笔 · ' + sg(c.r, 1) + 'R</b>';
+  const st = c.stop ? '<b class="dn">今天到停手条件了，休息</b>' : c.rest ? '<b>今天休息</b>' : c.target_hit ? '<b class="up">今天目标达到</b>' : '<b>' + c.n + ' 笔 · ' + sg(c.r, 1) + 'R</b>';
   return '<div class="strip">' + ic("shield") + '<span>今天</span>' + st + '<span>连续守规 <b>' + (c.streak || 0) + '</b> 天</span><span class="dots">' + w + '</span></div>';
 }
+function rrOf(s) { if (s.rr) return s.rr; const k = Math.abs(s.entry - s.sl); return num(s.tp) && num(s.sl) && k ? "1:" + +(Math.abs(s.tp - s.entry) / k).toFixed(2) : "—"; }
+function slpOf(s) { if (s.slp) return s.slp; if (!num(s.sl)) return "—"; const x = Math.abs(s.entry - s.sl), fx = /^[A-Z]{6}$/.test(s.sym) && !/^X(AU|AG|PT|PD)/.test(s.sym) && (s.d === 3 || s.d === 5); return fx ? (x / Math.pow(10, 1 - s.d)).toFixed(1) : x.toFixed(s.d); }
 function sigBox(s) {
   if (!s) return "";
   const st = s.oc === "OPEN" ? "open" : s.oc === "WIN" ? "win" : s.oc === "LOSS" ? "loss" : "g";
   return '<div class="sig" data-sig="' + s.ts + '|' + esc(s.sym) + '"><div class="t"><span class="tag ' + s.side + '">' + s.side + '</span><b style="color:var(--ink)">' + esc(s.sym) + '</b><span>' + esc(when(s.ts)) + '</span><span class="tag ' + st + '" style="margin-left:auto">' + esc(s.out) + (num(s.r) && s.oc !== "OPEN" ? " " + sg(s.r, 2) + "R" : "") + '</span></div>' +
-    '<div class="nums"><div>入场<b>' + f(s.entry, s.d) + '</b></div><div>止损<b>' + f(s.sl, s.d) + '</b></div><div>目标<b>' + f(s.tp, s.d) + '</b></div></div></div>';
+    '<div class="nums"><div>入场<b>' + f(s.entry, s.d) + '</b></div><div>止损<b>' + f(s.sl, s.d) + '</b></div><div>目标<b>' + f(s.tp, s.d) + '</b></div></div><div class="rk6">RR <b>' + esc(rrOf(s)) + '</b> · SL <b>' + esc(slpOf(s)) + ' 点</b></div></div>';
 }
 function heroCard(m) {
   if (!m) return '<div class="card"><div class="empty">还没有品种数据。电脑上的 JARVIS 开起来几分钟后再发 /app。</div></div>';
@@ -892,7 +895,7 @@ function tkx(m, sig) {
   const ev = nextHigh(24), c = D.coach;
   const risk = [];
   if (ev) risk.push(esc(when(ev.ts)) + " 有高影响数据：" + esc(ev.c + " " + ev.title) + "，前后波动可能变大。");
-  if (c) risk.push(c.stop ? "今天已经到纪律上限，按规则应该休息。" : "今天还可以做 " + Math.max(0, c.max - c.n) + " 笔（上限 " + c.max + "），日亏上限 " + c.loss_r + "R。");
+  if (c) risk.push(c.stop ? "今天已经到停手条件，按规则应该休息。" : "今天 " + c.n + " 笔，日亏上限 " + c.loss_r + "R。");
   if (m && num(m.atrp)) risk.push(m.sym + " 平时一天波动约 " + f(m.atrp, 2) + "%。");
   steps.push(["看风险", ev ? "有大数据" : "没大数据", ev ? "amb" : "fl", '<div class="tkw">' + (risk.join("<br>") || "没有找到特别的风险。") + '</div>']);
   let concl;
@@ -938,8 +941,7 @@ function aiTab() {
 }
 function coachMem() {
   const c = D.coach; if (!c) return "";
-  const left = Math.max(0, c.max - c.n);
-  return '<div class="mem">' + ic("shield") + '<span>今天 <b>' + c.n + '/' + c.max + '</b> 笔</span><div class="mbar"><i style="width:' + clamp(0, c.n / Math.max(1, c.max) * 100, 100) + '%"></i></div><span>' + (c.stop ? "<b>到上限了</b>" : "还剩 <b>" + left + "</b>") + '</span></div>';
+  return '<div class="mem">' + ic("shield") + '<span>今天 <b>' + c.n + '</b> 笔 · ' + sg(c.r, 1) + 'R</span><span>' + (c.stop ? "<b>到停手条件了</b>" : "日亏上限 <b>" + c.loss_r + "R</b>") + '</span></div>';
 }
 function findSym(q) { const s = q.toLowerCase(); return (D.mkts || []).find(m => s.indexOf(m.sym.toLowerCase()) >= 0 || (m.zh && q.indexOf(m.zh) >= 0)); }
 function add(html, cls) { const c = $("#chat"), d = document.createElement("div"); d.className = cls || ""; d.innerHTML = html; c.appendChild(d); d.scrollIntoView({behavior: "smooth", block: "end"}); return d; }
@@ -1009,7 +1011,7 @@ function rankAnswer(q) {
 }
 function coachAnswer(q) {
   const c = D.coach; if (!c) return add("纪律教练没开。在 .env 里设 COACH_ENABLED=true 就能用。", "msg a");
-  add('今天 <b>' + c.n + '/' + c.max + '</b> 笔，' + sg(c.r, 1) + 'R。日亏上限 ' + c.loss_r + 'R' + (c.target_r ? '，目标 ' + c.target_r + 'R' : "") + '。\n' + (c.stop ? "已经到上限，今天按规则休息。" : "还在规则里。") + '连续守规 ' + (c.streak || 0) + ' 天，最好纪录 ' + (c.best || 0) + ' 天。\n改规则：/goal', "msg a");
+  add('今天 <b>' + c.n + '</b> 笔，' + sg(c.r, 1) + 'R。日亏上限 ' + c.loss_r + 'R' + (c.target_r ? '，目标 ' + c.target_r + 'R' : "") + '。\n' + (c.stop ? "已经到停手条件，今天按规则休息。" : "还在规则里。") + '连续守规 ' + (c.streak || 0) + ' 天，最好纪录 ' + (c.best || 0) + ' 天。\n改规则：/goal', "msg a");
 }
 function decision(m, q) {
   if (!m) return add("还没有品种数据。电脑上的 JARVIS 开起来几分钟后再发 /app。", "msg a");
@@ -1052,7 +1054,7 @@ function opt(k, sym) {
   } else {
     const ev = nextHigh(24), c = D.coach, os = sigsOf(m.sym).filter(s => s.oc === "OPEN");
     h = head("alert", "风险") + '<div class="ck"><i class="' + (ev ? "w" : "ok") + '">' + (ev ? "!" : "✓") + '</i>' + (ev ? esc(when(ev.ts)) + " " + esc(ev.c + " " + ev.title) : "24 小时内没有高影响数据") + '</div>' +
-      (c ? '<div class="ck"><i class="' + (c.stop ? "no" : "ok") + '">' + (c.stop ? "✕" : "✓") + '</i>' + (c.stop ? "今天到纪律上限了" : "纪律：今天 " + c.n + "/" + c.max + " 笔，" + sg(c.r, 1) + "R") + '</div>' : "") +
+      (c ? '<div class="ck"><i class="' + (c.stop ? "no" : "ok") + '">' + (c.stop ? "✕" : "✓") + '</i>' + (c.stop ? "今天到停手条件了" : "纪律：今天 " + c.n + " 笔，" + sg(c.r, 1) + "R") + '</div>' : "") +
       (num(m.atrp) ? '<div class="ck"><i class="' + (m.atrp > 2 ? "w" : "ok") + '">' + (m.atrp > 2 ? "!" : "✓") + '</i>平时一天波动约 ' + f(m.atrp, 2) + '%</div>' : "") +
       '<div class="ck"><i class="' + (os.length ? "w" : "ok") + '">' + (os.length ? "!" : "✓") + '</i>' + (os.length ? "这个品种有 " + os.length + " 个信号在进行中" : "这个品种没有进行中的信号") + '</div>' +
       (!D.online ? '<div class="ck"><i class="no">✕</i>MT5 采集离线，数字可能过时</div>' : "");
@@ -1205,7 +1207,8 @@ function ideaCard6(s) {
     '<div class="i6-glow" style="display:flex;justify-content:space-between;align-items:center;background:' + K.goldBg + ';border:1.5px solid #D6A640;border-radius:12px;padding:12px 14px"><span style="font-family:' + FT + ';font-weight:700;color:' + K.goldD + '">入场 ENTRY</span><span style="font-size:20px;font-weight:700;color:' + K.goldD + '">' + f(s.entry, d) + '</span></div>' +
     '<div>' + row("止损 SL", dist(s.sl), K.sl, K.slBg, f(s.sl, d), K.sl) + row("目标 TP1", dist(s.tp), K.tp, K.tpBg, f(s.tp, d), K.tp) +
     (s.zone ? row("入场区", "", "", "", f(Math.min(s.zone[0], s.zone[1]), d) + " – " + f(Math.max(s.zone[0], s.zone[1]), d), K.ink) : "") +
-    row("风险回报", "", "", "", rr ? "1 : " + f(rr, 2) : "—", K.ink, 1) + '</div></div>';
+    row("止损距离", "", "", "", esc(slpOf(s)) + " 点", K.sl) +
+    row("风险回报 RR", "", "", "", esc(rrOf(s)), K.ink, 1) + '</div></div>';
   const chips = passed.map(n => n === "RSI" && F && num(F.rsi) ? "RSI " + Math.round(F.rsi) : n === "ADX" && F && num(F.adx) ? "ADX " + Math.round(F.adx) : String(n).replace(/^H1趋势$/, "H1 趋势").replace(/^EMA(\d)/, "EMA $1"));
   if (chips.length || research)
     h += '<div style="padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:6px">' + chips.map(c => '<span style="font-size:11px;background:' + K.chip + ';color:#5A4A36;border-radius:99px;padding:4px 9px">' + esc(c) + '</span>').join("") +
@@ -1235,7 +1238,7 @@ function acctSheet() {
   if (num(a.bal) || num(a.eq)) h += '<div class="kv"><div>余额<b>' + f(a.bal, 2) + '</b></div><div>净值<b>' + f(a.eq, 2) + '</b></div><div>浮动<b class="' + ((a.pl || 0) >= 0 ? "up" : "dn") + '">' + sg(a.pl, 2) + '</b></div></div><div class="why">单位' + esc(cur || "：账户货币") + ' · 数据 ' + esc(D.gen) + '</div>';
   h += '<div class="row">MT5 连接<span>' + esc(a.status || (D.online ? "在线" : "离线")) + '</span></div>' +
     '<div class="row">权限<span>只读：看行情、给价位，不下单、不改单</span></div>';
-  if (c) h += '<div class="dlab">纪律规则</div><div class="row">每天最多<span>' + c.max + ' 笔</span></div><div class="row">日亏上限<span>' + c.loss_r + 'R</span></div><div class="row">每日目标<span>' + (c.target_r ? c.target_r + "R" : "不设") + '</span></div><div class="row">改规则<span><code>/goal</code></span></div>';
+  if (c) h += '<div class="dlab">纪律规则</div><div class="row">日亏上限<span>' + c.loss_r + 'R</span></div><div class="row">每日目标<span>' + (c.target_r ? c.target_r + "R" : "不设") + '</span></div><div class="row">改规则<span><code>/goal</code></span></div>';
   h += '<div class="dlab">在聊天里用</div>' + [["/app", "刷新这个面板"], ["/watch", "看或改观察品种"], ["/voice", "语音回答开关"], ["/backtest", "跑一次回测"], ["/ask 问题", "问 JARVIS"]].map(x => '<div class="row"><code>' + x[0] + '</code><span>' + x[1] + '</span></div>').join("");
   $("#acctb").innerHTML = h; sheet("acct", true);
 }

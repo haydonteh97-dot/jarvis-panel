@@ -435,7 +435,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter
 @keyframes fl6d{0%{background:rgba(239,68,68,.38);color:#fca5a5}100%{background:transparent}}
 /* v6 UI: home market list with sparklines */
 .mr6{display:grid;grid-template-columns:42px minmax(0,1fr) 72px 96px;gap:10px;align-items:center;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--ln);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.ml6 h3+.mr6{border-top:0}.mr6>.si6,.mr6>.pi6{justify-self:center}
+.ml6 h3+.mr6,.sh6+.mr6{border-top:0}.sh6{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em;padding:16px 2px 4px;border-top:1px solid var(--ln)}.ml6 h3+.sh6{border-top:0;padding-top:2px}.sh6 i{font-style:normal;color:#5b6678;font-weight:500}.mr6>.si6,.mr6>.pi6{justify-self:center}
 .mr6.on .nm6 b{color:var(--gold)}
 .nm6 b{display:block;font-size:14px;font-weight:600}.nm6 small,.pv6 small{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv6{text-align:right}.pv6 b{font:600 14px var(--mono);font-variant-numeric:tabular-nums;padding:1px 4px;margin-right:-4px}.pv6 small.up{color:var(--up)}.pv6 small.dn{color:var(--dn)}
@@ -540,7 +540,7 @@ let RF = false;
 async function refresh() {
   if (hasApi()) {
     if (RF) return; RF = true; toast("正在拿最新的数据…");
-    const r = await api("/api/snap", {wait: 30000}); RF = false;
+    const r = await api("/api/snap?x=1", {wait: 30000}); RF = false;
     if (r && r.ok && r.snap && r.snap.v) { const old6 = pxMap6(); const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || []; normCal();
       if (!D.mkts.some(m => m.sym === CUR)) CUR = (D.mkts[0] || {}).sym || null;
       document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); flash6(old6); toast("已更新到 " + D.gen); return; }
@@ -735,11 +735,17 @@ function spk6(vals, i) {
 }
 function mktList6() {
   const ms = (D.mkts || []).filter(m => GRP === "all" || m.cls === GRP); if (!ms.length) return "";
-  return '<div class="card ml6"><h3>' + ic("chart") + '行情 <span class="r">M5 走势</span></h3>' + ms.map((m, i) => {
+  const row = (m, i) => {
     const p = P(m), c = num(m.chg) ? (m.chg >= 0 ? "up" : "dn") : "fl", cl = ((m.bars && m.bars.M5) || []).slice(-48).map(b => b[4]);
     return '<button class="mr6' + (m.sym === CUR ? " on" : "") + '" data-s="' + esc(m.sym) + '">' + sicon6(m.sym, 28) + '<span class="nm6"><b>' + esc(m.sym) + '</b><small>' + esc(m.zh || "") + '</small></span>' + spk6(cl, i) +
-      '<span class="pv6"><b data-px="' + esc(m.sym) + '">' + f(p, m.d) + '</b><small class="' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</small></span></button>'; }).join("") + '</div>';
+      '<span class="pv6"><b data-px="' + esc(m.sym) + '">' + f(p, m.d) + '</b><small class="' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</small></span></button>'; };
+  let h = '<div class="card ml6"><h3>' + ic("chart") + '行情 <span class="r">M5 走势</span></h3>', i = 0;
+  const sec = m => m.cls === "fx" ? (/USD/.test(base6(m.sym)) ? "fxm" : "fxx") : (SEC6.some(x => x[0] === m.cls) ? m.cls : "other");
+  SEC6.concat([["other", "其他"]]).forEach(([k, lbl]) => { const g = ms.filter(m => sec(m) === k); if (!g.length) return;
+    h += '<div class="sh6">' + lbl + '<i>' + g.length + '</i></div>' + g.map(m => row(m, i++)).join(""); });
+  return h + '</div>';
 }
+const SEC6 = [["metal", "贵金属"], ["fxm", "外汇 · 主要货币对"], ["fxx", "外汇 · 交叉盘"], ["index", "指数"], ["energy", "能源"], ["crypto", "加密"]];
 const EMA6 = [[20, "#d4af37"], [50, "#38bdf8"], [100, "#a78bfa"], [150, "#f472b6"]];
 function pts6(sym, d, x) { const b = base6(sym), fx = /^[A-Z]{6}$/.test(b) && !/^X(AU|AG|PT|PD)/.test(b) && (d === 3 || d === 5); return fx ? (x / Math.pow(10, 1 - d)).toFixed(1) : Number(x).toFixed(d); }
 function tpPart6(m, p) {

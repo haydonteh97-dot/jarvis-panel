@@ -1654,6 +1654,15 @@ async function fromHash() {
   const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate"));
   return JSON.parse(await new Response(stream).text());
 }
+let BOOTERR = "";
+async function bootTg() {
+  const api = new URLSearchParams(location.search).get("api") || ""; if (!/^https:\/\//.test(api)) return null;
+  for (let n = 0; n < 48 && !(tg() && tg().initData); n++) await new Promise(r => setTimeout(r, 125));
+  const w = tg(); if (!w || !w.initData) { BOOTERR = "请从 Telegram 里打开面板。"; return null; }
+  try { const r = await fetch(api.replace(/\/$/, "") + "/api/boot", {headers: {"X-Tg-Init": w.initData}, cache: "no-store"}), j = await r.json();
+    if (j && j.ok && j.snap) return j.snap; BOOTERR = (j && j.err) || ""; } catch (e) { BOOTERR = "JARVIS 现在连不上，等一下再试，或发 /app。"; }
+  return null;
+}
 function noData(t) {
   hideLd6(); try { core6(document.getElementById("lg6"), {css: 26}); } catch (e) {}
   $("main").innerHTML = '<div class="card" style="margin-top:20px"><div class="empty">' + esc(t) + '</div></div>';
@@ -1663,7 +1672,8 @@ function noData(t) {
   if (location.protocol === "https:") { const sc = document.createElement("script"); sc.src = "https://telegram.org/js/telegram-web-app.js";
     sc.onload = () => { try { tg().ready(); tg().expand(); } catch (e) {} }; document.head.appendChild(sc); }
   try { D = EMBEDDED || await fromHash(); } catch (e) { D = null; }
-  if (!D || !D.v) return noData("这里没有数据。在 Telegram 里给 JARVIS 发 /app，再从那条消息打开。");
+  if ((!D || !D.v) && /[?&]api=/.test(location.search)) { try { D = await bootTg(); } catch (e) { D = null; } }
+  if (!D || !D.v) return noData(BOOTERR || "这里没有数据。在 Telegram 里给 JARVIS 发 /app，再从那条消息打开。");
   if (D.v < 2) return noData("这是旧版 JARVIS 发来的数据。把电脑上的 JARVIS 升级到 v0.9 后再发 /app。");
   D.mkts = D.mkts || []; normCal(); CUR = (D.mkts[0] || {}).sym || null;
   document.body.classList.toggle("stale", stale());

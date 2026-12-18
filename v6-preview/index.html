@@ -827,14 +827,24 @@ function spk6(vals, i) {
 function mktList6() {
   const ms = (D.mkts || []).filter(m => GRP === "all" || m.cls === GRP); if (!ms.length) return "";
   const row = (m, i) => {
-    const p = P(m), c = num(m.chg) ? (m.chg >= 0 ? "up" : "dn") : "fl", cl = ((m.bars && m.bars.M5) || []).slice(-48).map(b => b[4]);
-    return '<button class="mr6' + (m.sym === CUR ? " on" : "") + '" data-s="' + esc(m.sym) + '">' + sicon6(m.sym, 28) + '<span class="nm6"><b>' + esc(m.sym) + '</b><small>' + esc(m.zh || "") + '</small></span>' + spk6(cl, i) +
+    const p = P(m), c = num(m.chg) ? (m.chg >= 0 ? "up" : "dn") : "fl";
+    return '<button class="mr6' + (m.sym === CUR ? " on" : "") + '" data-s="' + esc(m.sym) + '">' + sicon6(m.sym, 28) + '<span class="nm6"><b>' + esc(m.sym) + '</b><small>' + esc(m.zh || "") + '</small></span>' + '<span class="sk6" data-sk6="' + esc(m.sym) + '" data-i="' + i + '"></span>' +
       '<span class="pv6"><b data-px="' + esc(m.sym) + '">' + f(p, m.d) + '</b><small class="' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</small></span></button>'; };
   let h = '<div class="card ml6"><h3>' + ic("chart") + '行情 <span class="r">M5 走势</span></h3>', i = 0;
   const sec = m => m.cls === "fx" ? (/USD/.test(base6(m.sym)) ? "fxm" : "fxx") : (SEC6.some(x => x[0] === m.cls) ? m.cls : "other");
   SEC6.concat([["other", "其他"]]).forEach(([k, lbl]) => { const g = ms.filter(m => sec(m) === k); if (!g.length) return;
     h += '<div class="sh6">' + lbl + '<i>' + g.length + '</i></div>' + g.map(m => row(m, i++)).join(""); });
+  setTimeout(sk6Fill, 0);   /* sparklines are drawn in batches after the list is on screen */
   return h + '</div>';
+}
+let SK6G = 0;
+function sk6Fill() {   /* 8 sparklines per frame, so 37 symbols never block the first paint */
+  const g = ++SK6G, q = $$("[data-sk6]"); let k = 0;
+  const step = () => { if (g !== SK6G) return; const end = Math.min(q.length, k + 8);
+    for (; k < end; k++) { const el = q[k]; if (!el.isConnected) continue; const m = mk(el.dataset.sk6);
+      el.outerHTML = spk6(m ? ((m.bars && m.bars.M5) || []).slice(-48).map(b => b[4]) : [], el.dataset.i); }
+    if (k < q.length) setTimeout(step, 16); };   /* a timer, not requestAnimationFrame: never stalls when no frame is drawn */
+  setTimeout(step, 16);
 }
 const SEC6 = [["metal", "贵金属"], ["fxm", "外汇 · 主要货币对"], ["fxx", "外汇 · 交叉盘"], ["index", "指数"], ["energy", "能源"], ["crypto", "加密"]];
 const EMA6 = [[20, "#d4af37"], [50, "#38bdf8"], [100, "#a78bfa"], [150, "#f472b6"]];
@@ -1176,7 +1186,7 @@ function findSym(q) { const s = q.toLowerCase(); return (D.mkts || []).find(m =>
 function add(html, cls) { const c = $("#chat"), d = document.createElement("div"); d.className = cls || ""; d.innerHTML = html; c.appendChild(d); d.scrollIntoView({behavior: "smooth", block: "end"}); return d; }
 const MICI = '<svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 let HQ6V = "";
-function hq6() { return '<form class="hq6" id="hq6" autocomplete="off"><input id="hq6i" maxlength="300" enterkeyhint="send" placeholder="问 JARVIS 今天要做什么…" aria-label="问 JARVIS" value="' + esc(HQ6V) + '"><button type="submit" aria-label="送出"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg></button></form>'; }
+function hq6() { if (!(D && D.ui && D.ui.ask)) return ""; /* JARVIS_HOME_ASK=true turns it on */ return '<form class="hq6" id="hq6" autocomplete="off"><input id="hq6i" maxlength="300" enterkeyhint="send" placeholder="问 JARVIS 今天要做什么…" aria-label="问 JARVIS" value="' + esc(HQ6V) + '"><button type="submit" aria-label="送出"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg></button></form>'; }
 document.addEventListener("input", e => { if (e.target && e.target.id === "hq6i") HQ6V = e.target.value; });
 document.addEventListener("submit", e => { if (!e.target || e.target.id !== "hq6") return; e.preventDefault();
   const v = String(HQ6V || "").trim(); if (!v) { toast("先打一句话。"); return; } if (BUSY) { toast("JARVIS 还在回答上一题。"); return; }
@@ -1443,7 +1453,9 @@ function ideaCard6(s) {
     '<div>' + row("止损 SL", dist(s.sl), K.sl, K.slBg, f(s.sl, d), K.sl) + row("目标 TP1", dist(s.tp), K.tp, K.tpBg, f(s.tp, d), K.tp) +
     (s.zone ? row("入场区", "", "", "", f(Math.min(s.zone[0], s.zone[1]), d) + " – " + f(Math.max(s.zone[0], s.zone[1]), d), K.ink) : "") +
     row("止损距离", "", "", "", esc(slpOf(s)) + " 点", K.sl) +
-    row("风险回报 RR", "", "", "", esc(rrOf(s)), K.ink, 1) + '</div></div>';
+    row("风险回报 RR", "", "", "", esc(rrOf(s)), K.ink, !num(s.mp)) +
+    (num(s.mp) ? row("过滤概率", s.mk ? "会保留" : "会被过滤", s.mk ? K.tp : K.sl, s.mk ? K.tpBg : K.slBg, Math.round(s.mp * 100) + "%", K.ink, 1) : "") +
+    '</div></div>';
   const chips = passed.map(n => n === "RSI" && F && num(F.rsi) ? "RSI " + Math.round(F.rsi) : n === "ADX" && F && num(F.adx) ? "ADX " + Math.round(F.adx) : String(n).replace(/^H1趋势$/, "H1 趋势").replace(/^EMA(\d)/, "EMA $1"));
   if (chips.length || research)
     h += '<div style="padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:6px">' + chips.map(c => '<span style="font-size:11px;background:' + K.chip + ';color:#5A4A36;border-radius:99px;padding:4px 9px">' + esc(c) + '</span>').join("") +

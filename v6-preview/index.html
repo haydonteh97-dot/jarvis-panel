@@ -741,7 +741,7 @@ async function refresh() {
     const r = await api("/api/snap?x=1", {wait: 30000}); RF = false;
     if (r && r.ok && r.snap && r.snap.v) { const old6 = pxMap6(); const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || []; normCal();
       if (!D.mkts.some(m => m.sym === CUR)) CUR = (D.mkts[0] || {}).sym || null;
-      document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); flash6(old6); toast("已更新到 " + D.gen); return; }
+      document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); flash6(old6); toast("已更新到 " + D.gen); openPending(); return; }
     toast((r && r.err) || "这次没拿到，等一下再试。"); return;
   }
   if (canSend()) tg().sendData(JSON.stringify({a: "app"})); else toast("在 Telegram 聊天里发 /app，拿最新的数据");
@@ -1762,6 +1762,9 @@ async function fromHash() {
   const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate"));
   return JSON.parse(await new Response(stream).text());
 }
+// VPS add-on: a signal push's button opens the panel with #sig=<ts>|<symbol>; show that signal
+let PENDSIG = (function () { try { const m = /[#&]sig=([^&]+)/.exec(location.hash || ""); return m ? decodeURIComponent(m[1]) : ""; } catch (e) { return ""; } })();
+function openPending() { if (!PENDSIG || !D || !D.mkts) return; if (!findSig(PENDSIG)) return; const k = PENDSIG; PENDSIG = ""; go("sig"); openSig(k); }
 let BOOTERR = "";
 async function bootTg() {
   const api = new URLSearchParams(location.search).get("api") || ""; if (!/^https:\/\//.test(api)) return null;
@@ -1787,6 +1790,7 @@ function noData(t) {
   document.body.classList.toggle("stale", stale());
   $("#gen").textContent = "数据 " + D.gen + (D.cut && D.cut.length ? " · 链接版省略了部分内容，文件版更完整" : "");
   header(); wire(); go("home"); hideLd6(); try { core6(document.getElementById("lg6"), {css: 26}); } catch (e) {}
+  openPending();
   // VPS patch: the link drops news/src and may be old; fetch full data once Telegram's signed initData is ready
   const need = () => hasApi() && (stale() || (D.cut && D.cut.some(k => k === "news" || k === "src")));
   if (need()) { let n = 0; const k = setInterval(() => { n++; const w = tg();

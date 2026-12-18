@@ -291,6 +291,8 @@ nav button.j svg circle:last-child{animation-duration:24s!important}
 .i6-flow{animation-duration:3s!important}
 .i6-pulse,.i6-glow{animation-duration:3.5s!important}
 .i6-arc,.i6-grow{animation-duration:1.8s!important}
+.fl6u,.fl6d{animation-duration:2.2s!important}
+.pb6 i,.sk6 polyline{animation:fade6 .9s ease-out both!important}
 }
 
 /* JARVIS 大脑 */
@@ -411,6 +413,47 @@ nav button.j svg circle:last-child{transform-box:fill-box;transform-origin:cente
 .i6-flow{animation:i6flow 1s linear infinite}@keyframes i6flow{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}
 .i6-pulse{animation:i6pulse 1.4s ease-in-out infinite}@keyframes i6pulse{50%{opacity:.25}}
 .i6-glow{animation:i6glow 2.4s ease-in-out infinite}@keyframes i6glow{0%,100%{box-shadow:0 0 0 0 rgba(201,138,30,0)}50%{box-shadow:0 0 0 4px rgba(201,138,30,.22)}}
+
+/* v6 UI: cleaner type, more room, fainter lines */
+:root{--ln:rgba(148,163,184,.11);--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,"Helvetica Neue",sans-serif}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter-spacing:.01em}
+.card,.tl{border-color:rgba(148,163,184,.09);padding:16px}
+.card{margin-bottom:14px}.tiles{gap:12px}.strip{margin-bottom:14px;border-color:rgba(148,163,184,.09)}
+/* v6 UI: drawn symbol icons */
+.si6{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;flex:none;vertical-align:middle;font:700 9px/1 var(--sans);color:#fff;letter-spacing:0}
+.si6 svg{width:100%;height:100%;display:block}
+.pi6{position:relative;display:inline-block;flex:none;vertical-align:middle}.pi6 .si6{position:absolute;top:0;left:0}.pi6 .si6.q{left:auto;right:0;box-shadow:0 0 0 1.5px #0f141c}
+.si6.au{background:radial-gradient(circle at 32% 28%,#fff1b8,#e2b53c 45%,#9c7414);color:#5a3d00}
+.si6.ag{background:radial-gradient(circle at 32% 28%,#fff,#c9ced6 45%,#7c838e);color:#2b3038}
+.si6.btc{background:#f7931a}.si6.eth{background:#6f5cf2}.si6.sol{background:linear-gradient(135deg,#9945ff,#14f195)}.si6.oil{background:#1c2432}.si6.gas{background:#13233a}.si6.gen{background:#2a3342;color:#cbd5e1}
+.syms button{display:inline-flex;align-items:center;gap:6px}.tick em{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.sdt .si6,.sdt .pi6{margin-right:2px}
+/* v6 UI: price flash */
+[data-px]{border-radius:6px}
+.fl6u{animation:fl6u 1.2s ease-out}.fl6d{animation:fl6d 1.2s ease-out}
+@keyframes fl6u{0%{background:rgba(34,197,94,.38);color:#86efac}100%{background:transparent}}
+@keyframes fl6d{0%{background:rgba(239,68,68,.38);color:#fca5a5}100%{background:transparent}}
+/* v6 UI: home market list with sparklines */
+.mr6{display:grid;grid-template-columns:30px minmax(0,1fr) 72px 96px;gap:10px;align-items:center;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--ln);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ml6 h3+.mr6{border-top:0}
+.mr6.on .nm6 b{color:var(--gold)}
+.nm6 b{display:block;font-size:14px;font-weight:600}.nm6 small,.pv6 small{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv6{text-align:right}.pv6 b{font:600 14px var(--mono);font-variant-numeric:tabular-nums;padding:1px 4px;margin-right:-4px}.pv6 small.up{color:var(--up)}.pv6 small.dn{color:var(--dn)}
+.sk6{width:72px;height:28px;display:block;overflow:visible}
+/* v6 UI: EMA + TP card under the chart */
+.eg6{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.ec6{background:rgba(0,0,0,.22);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;min-width:0}
+.eh6{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);font-weight:600}.eh6 i{width:8px;height:8px;border-radius:50%;flex:none}
+.ec6>b{display:block;font:600 16px var(--mono);font-variant-numeric:tabular-nums;margin:6px 0;color:var(--ink)}
+.et6{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--p2);color:var(--mut);font-variant-numeric:tabular-nums}
+.et6.up{background:rgba(34,197,94,.14);color:#4ade80}.et6.dn{background:rgba(239,68,68,.14);color:#f87171}
+.tp6{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.tt6{font-size:12px;color:var(--mut);font-weight:600;letter-spacing:.06em;margin-bottom:8px}
+.tr6{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.tr6 b{font-family:var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.pb6{position:relative;height:6px;border-radius:99px;background:var(--p2);margin:14px 6px 6px}.pb6 i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#d4af37,#22c55e);transform-origin:left center;animation:i6grow 1s .1s ease-out both}
+.pb6 em{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#e8edf5;box-shadow:0 0 0 3px rgba(212,175,55,.35)}
+.pl6{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mut);font-family:var(--mono);font-variant-numeric:tabular-nums}.pl6 .up{color:#4ade80}.pl6 .dn{color:#f87171}
+.no6{font-size:14px;color:var(--mut);padding:4px 0}
 </style></head><body>
 <header><div class="hin">
  <div class="hrow">
@@ -498,9 +541,9 @@ async function refresh() {
   if (hasApi()) {
     if (RF) return; RF = true; toast("正在拿最新的数据…");
     const r = await api("/api/snap", {wait: 30000}); RF = false;
-    if (r && r.ok && r.snap && r.snap.v) { const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || []; normCal();
+    if (r && r.ok && r.snap && r.snap.v) { const old6 = pxMap6(); const keep = D.api; D = r.snap; D.api = D.api || keep; D.mkts = D.mkts || []; normCal();
       if (!D.mkts.some(m => m.sym === CUR)) CUR = (D.mkts[0] || {}).sym || null;
-      document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); toast("已更新到 " + D.gen); return; }
+      document.body.classList.toggle("stale", stale()); $("#gen").textContent = "数据 " + D.gen; header(); if (TAB !== "ai") render(TAB); flash6(old6); toast("已更新到 " + D.gen); return; }
     toast((r && r.err) || "这次没拿到，等一下再试。"); return;
   }
   if (canSend()) tg().sendData(JSON.stringify({a: "app"})); else toast("在 Telegram 聊天里发 /app，拿最新的数据");
@@ -607,7 +650,7 @@ function header() {
   $("#grp").innerHTML = GROUPS.filter(g => cnt(g[0])).map(g => '<button data-g="' + g[0] + '" class="' + (GRP === g[0] ? "on" : "") + '">' + g[1] + '<i>' + cnt(g[0]) + '</i></button>').join("");
   const shown = ms.filter(m => GRP === "all" || m.cls === GRP);
   $("#syms").innerHTML = shown.map(m => { const c = num(m.chg) ? (m.chg >= 0 ? "up" : "dn") : "fl";
-    return '<button data-s="' + esc(m.sym) + '" class="' + (m.sym === CUR ? "on" : "") + '">' + esc(m.sym) + '<i class="' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</i></button>'; }).join("");
+    return '<button data-s="' + esc(m.sym) + '" class="' + (m.sym === CUR ? "on" : "") + '">' + sicon6(m.sym, 18) + esc(m.sym) + '<i class="' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</i></button>'; }).join("");
   sessions();
 }
 function stale() { return nowS() - (D.ts || 0) > 15 * 60; }
@@ -632,23 +675,102 @@ function slpOf(s) { if (s.slp) return s.slp; if (!num(s.sl)) return "—"; const
 function sigBox(s) {
   if (!s) return "";
   const st = s.oc === "OPEN" ? "open" : s.oc === "WIN" ? "win" : s.oc === "LOSS" ? "loss" : "g";
-  return '<div class="sig" data-sig="' + s.ts + '|' + esc(s.sym) + '"><div class="t"><span class="tag ' + s.side + '">' + s.side + '</span><b style="color:var(--ink)">' + esc(s.sym) + '</b><span>' + esc(when(s.ts)) + '</span><span class="tag ' + st + '" style="margin-left:auto">' + esc(s.out) + (num(s.r) && s.oc !== "OPEN" ? " " + sg(s.r, 2) + "R" : "") + '</span></div>' +
+  return '<div class="sig" data-sig="' + s.ts + '|' + esc(s.sym) + '"><div class="t"><span class="tag ' + s.side + '">' + s.side + '</span>' + sicon6(s.sym, 18) + '<b style="color:var(--ink)">' + esc(s.sym) + '</b><span>' + esc(when(s.ts)) + '</span><span class="tag ' + st + '" style="margin-left:auto">' + esc(s.out) + (num(s.r) && s.oc !== "OPEN" ? " " + sg(s.r, 2) + "R" : "") + '</span></div>' +
     '<div class="nums"><div>入场<b>' + f(s.entry, s.d) + '</b></div><div>止损<b>' + f(s.sl, s.d) + '</b></div><div>目标<b>' + f(s.tp, s.d) + '</b></div></div><div class="rk6">RR <b>' + esc(rrOf(s)) + '</b> · SL <b>' + esc(slpOf(s)) + ' 点</b></div></div>';
+}
+/* v6 UI (2026-12-18): drawn symbol icons, price flash, home sparklines, EMA + TP card (read only) */
+function star6(cx, cy, r, col) { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .42 : r; p.push((cx + q * Math.cos(a)).toFixed(2) + "," + (cy + q * Math.sin(a)).toFixed(2)); } return '<polygon points="' + p.join(" ") + '" fill="' + col + '"/>'; }
+function us6() { let s = '<rect width="20" height="20" fill="#fff"/>'; for (let i = 0; i < 13; i += 2) s += '<rect y="' + (i * 20 / 13).toFixed(2) + '" width="20" height="' + (20 / 13).toFixed(2) + '" fill="#b22234"/>';
+  return s + '<rect width="10" height="10.8" fill="#3c3b6e"/>' + [[2.5, 2.4], [5.3, 2.4], [8, 2.4], [3.9, 5.2], [6.7, 5.2], [2.5, 8], [5.3, 8], [8, 8]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r=".6" fill="#fff"/>').join(""); }
+const UJ6 = '<rect width="10" height="10" fill="#012169"/><path d="M0 0L10 10M10 0L0 10" stroke="#fff" stroke-width="2"/><path d="M0 0L10 10M10 0L0 10" stroke="#c8102e" stroke-width=".7"/><path d="M5 0v10M0 5h10" stroke="#fff" stroke-width="3"/><path d="M5 0v10M0 5h10" stroke="#c8102e" stroke-width="1.6"/>';
+const FL6 = {
+  USD: us6(),
+  EUR: '<rect width="20" height="20" fill="#003399"/>' + Array.from({length: 12}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; return star6(10 + 6 * Math.cos(a), 10 + 6 * Math.sin(a), 1.15, "#ffcc00"); }).join(""),
+  GBP: '<rect width="20" height="20" fill="#012169"/><path d="M0 0L20 20M20 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L20 20M20 0L0 20" stroke="#c8102e" stroke-width="1.4"/><path d="M10 0v20M0 10h20" stroke="#fff" stroke-width="6"/><path d="M10 0v20M0 10h20" stroke="#c8102e" stroke-width="3.4"/>',
+  JPY: '<rect width="20" height="20" fill="#fff"/><circle cx="10" cy="10" r="5" fill="#bc002d"/>',
+  AUD: '<rect width="20" height="20" fill="#012169"/>' + UJ6 + star6(5, 15, 2, "#fff") + star6(15, 4.5, 1.1, "#fff") + star6(12.5, 9.5, 1.1, "#fff") + star6(17.5, 8.5, 1.1, "#fff") + star6(15, 16, 1.2, "#fff"),
+  NZD: '<rect width="20" height="20" fill="#012169"/>' + UJ6 + star6(15, 4.5, 1.4, "#c8102e") + star6(12.5, 9.5, 1.4, "#c8102e") + star6(17.5, 8.5, 1.4, "#c8102e") + star6(15, 16, 1.5, "#c8102e"),
+  CAD: '<rect width="20" height="20" fill="#fff"/><rect width="5" height="20" fill="#d52b1e"/><rect x="15" width="5" height="20" fill="#d52b1e"/>' + star6(10, 10.4, 3.6, "#d52b1e"),
+  CHF: '<rect width="20" height="20" fill="#d52b1e"/><path d="M10 4.5v11M4.5 10h11" stroke="#fff" stroke-width="3.4"/>',
+  CNY: '<rect width="20" height="20" fill="#de2910"/>' + star6(6, 6.5, 3, "#ffde00") + star6(11, 3, .9, "#ffde00") + star6(13.2, 5.6, .9, "#ffde00") + star6(13.2, 9, .9, "#ffde00") + star6(11, 11.5, .9, "#ffde00"),
+  DE: '<rect width="20" height="7" fill="#000"/><rect y="6.6" width="20" height="6.8" fill="#dd0000"/><rect y="13.3" width="20" height="6.7" fill="#ffce00"/>',
+  FR: '<rect width="7" height="20" fill="#0055a4"/><rect x="6.6" width="6.8" height="20" fill="#fff"/><rect x="13.3" width="6.7" height="20" fill="#ef4135"/>',
+  ES: '<rect width="20" height="20" fill="#aa151b"/><rect y="5" width="20" height="10" fill="#f1bf00"/>',
+  HK: '<rect width="20" height="20" fill="#de2910"/>' + star6(10, 10.4, 4.6, "#fff")
+};
+const IDX6 = [[/^(NAS|US100|USTEC|NDX|US30|DJ|DOW|WS30|SPX|US500|SP500|USA500|US2000|RUSS)/, "USD"], [/^(GER|DE[34]|DAX)/, "DE"], [/^(UK100|FTSE)/, "GBP"], [/^(JP225|JPN|NIK|N225)/, "JPY"],
+  [/^(AUS|ASX)/, "AUD"], [/^(HK|HSI)/, "HK"], [/^(FRA|CAC)/, "FR"], [/^(ESP|IBEX|SPA35)/, "ES"], [/^(CHINA|CHN|CN50|A50)/, "CNY"], [/^(EU50|STOXX|ESTX)/, "EUR"], [/^(SWI|SMI)/, "CHF"]];
+function base6(sym) { return String(sym || "").toUpperCase().split(/[^A-Z0-9]/)[0]; }
+function si6(cls, sz, inner) { return '<span class="si6 ' + cls + '" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.max(7, Math.round(sz * .42)) + 'px">' + inner + '</span>'; }
+function flagSi6(k, sz, q) { return FL6[k] ? si6("fl" + (q ? " q" : ""), sz, '<svg viewBox="0 0 20 20" aria-hidden="true">' + FL6[k] + '</svg>') : si6("gen" + (q ? " q" : ""), sz, esc(k.charAt(0))); }
+function sicon6(sym, sz) {
+  const b = base6(sym), s = sz || 20;
+  if (/^(XAU|GOLD)/.test(b)) return si6("au", s, "Au");
+  if (/^(XAG|SILVER)/.test(b)) return si6("ag", s, "Ag");
+  if (/^(BTC|XBT)/.test(b)) return si6("btc", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><text x="10" y="14.6" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" transform="rotate(12 10 10)">&#8383;</text></svg>');
+  if (/^ETH/.test(b)) return si6("eth", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2 5.6 10.4 10 13l4.4-2.6z" fill="#fff"/><path d="M10 13.9 5.6 11.3 10 17l4.4-5.7z" fill="#fff" opacity=".75"/></svg>');
+  if (/^SOL/.test(b)) return si6("sol", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 6h8l-1.5 1.6h-8zM5 9.2h8l1.5 1.6h-8zM6.5 12.4h8L13 14h-8z" fill="#fff"/></svg>');
+  if (/^(USO|UKO|XTI|XBR|WTI|BRENT|OIL|USOIL|UKOIL|CL)/.test(b)) return si6("oil", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.2c2.6 3.4 4 5.6 4 7.4a4 4 0 0 1-8 0c0-1.8 1.4-4 4-7.4z" fill="#f59e0b"/></svg>');
+  if (/^(XNG|NGAS|NATGAS)/.test(b)) return si6("gas", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.8c.6 2.6 3.8 4.2 3.8 7.6a3.8 3.8 0 0 1-7.6 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.8 1.4 2 .2-2.4-.4-4.2.8-6.2z" fill="#38bdf8"/></svg>');
+  if (/^[A-Z]{6}$/.test(b) && (FL6[b.slice(0, 3)] || FL6[b.slice(3)])) { const w = Math.round(s * 1.45);
+    return '<span class="pi6" style="width:' + w + 'px;height:' + s + 'px">' + flagSi6(b.slice(0, 3), s) + flagSi6(b.slice(3), s, 1) + '</span>'; }
+  const ix = IDX6.find(x => x[0].test(b)); if (ix) return flagSi6(ix[1], s);
+  return si6("gen", s, esc(b.charAt(0) || "?"));
+}
+function pxMap6() { const o = {}; ((D && D.mkts) || []).forEach(m => { const p = P(m); if (num(p)) o[m.sym] = p; }); return o; }
+function flash6(old) {
+  if (!old) return;
+  $$("[data-px]").forEach(el => { const m = mk(el.dataset.px), p = m && P(m), o = old[el.dataset.px]; if (!num(p) || !num(o) || p === o) return;
+    el.classList.remove("fl6u", "fl6d"); void el.offsetWidth; el.classList.add(p > o ? "fl6u" : "fl6d"); setTimeout(() => el.classList.remove("fl6u", "fl6d"), 2400); });
+}
+function spk6(vals, i) {
+  if (!vals || vals.length < 2) return '<span class="sk6"></span>';
+  const W = 72, H = 28, lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1, up = vals[vals.length - 1] >= vals[0], col = up ? "#22c55e" : "#ef4444", id = "sk6g" + i;
+  const pts = vals.map((v, k) => (k / (vals.length - 1) * W).toFixed(1) + "," + (H - 3 - (v - lo) / r * (H - 6)).toFixed(1));
+  return '<svg class="sk6" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<polygon fill="url(#' + id + ')" points="0,' + H + ' ' + pts.join(" ") + ' ' + W + ',' + H + '"/><polyline class="drawln" pathLength="1" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round" points="' + pts.join(" ") + '"/></svg>';
+}
+function mktList6() {
+  const ms = (D.mkts || []).filter(m => GRP === "all" || m.cls === GRP); if (!ms.length) return "";
+  return '<div class="card ml6"><h3>' + ic("chart") + '行情 <span class="r">M5 走势</span></h3>' + ms.map((m, i) => {
+    const p = P(m), c = num(m.chg) ? (m.chg >= 0 ? "up" : "dn") : "fl", cl = ((m.bars && m.bars.M5) || []).slice(-48).map(b => b[4]);
+    return '<button class="mr6' + (m.sym === CUR ? " on" : "") + '" data-s="' + esc(m.sym) + '">' + sicon6(m.sym, 28) + '<span class="nm6"><b>' + esc(m.sym) + '</b><small>' + esc(m.zh || "") + '</small></span>' + spk6(cl, i) +
+      '<span class="pv6"><b data-px="' + esc(m.sym) + '">' + f(p, m.d) + '</b><small class="' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</small></span></button>'; }).join("") + '</div>';
+}
+const EMA6 = [[20, "#d4af37"], [50, "#38bdf8"], [100, "#a78bfa"], [150, "#f472b6"]];
+function pts6(sym, d, x) { const b = base6(sym), fx = /^[A-Z]{6}$/.test(b) && !/^X(AU|AG|PT|PD)/.test(b) && (d === 3 || d === 5); return fx ? (x / Math.pow(10, 1 - d)).toFixed(1) : Number(x).toFixed(d); }
+function tpPart6(m, p) {
+  const s = sigsOf(m.sym).find(x => x.oc === "OPEN");
+  let h = '<div class="tp6"><div class="tt6">TP</div>';
+  if (!s) return h + '<div class="no6">暂无信号</div></div>';
+  h += '<div class="tr6"><span class="tag ' + s.side + '">' + s.side + '</span><span>Entry <b>' + f(s.entry, s.d) + '</b> → TP1 <b>' + (num(s.tp) ? f(s.tp, s.d) : "—") + '</b></span></div>';
+  if (num(s.tp) && num(s.entry) && s.tp !== s.entry && num(p)) { const r = (p - s.entry) / (s.tp - s.entry), w = clamp(0, r, 1) * 100;
+    h += '<div class="pb6" role="img" aria-label="现价走到入场到 TP1 的 ' + Math.round(clamp(0, r, 1) * 100) + '%"><i style="width:' + w.toFixed(1) + '%"></i><em style="left:' + w.toFixed(1) + '%"></em></div>' +
+      '<div class="pl6"><span>Entry</span><span class="' + (r >= 0 ? "up" : "dn") + '">现价 <b data-px="' + esc(m.sym) + '">' + f(p, s.d) + '</b> · ' + (r >= 0 ? "已走 " + Math.round(Math.min(r, 1) * 100) + "%" : "反向 " + pts6(s.sym, s.d, Math.abs(p - s.entry)) + " 点") + '</span><span>TP1</span></div>'; }
+  return h + '</div>';
+}
+function emaCard6(m) {
+  if (!m) return "";
+  const B = m.bars && m.bars[CTF], cl = B ? B.map(b => b[4]) : [], p = num(P(m)) ? P(m) : (cl.length ? cl[cl.length - 1] : null);
+  const cells = EMA6.map(([n, col]) => { const sv = m.ema && m.ema[CTF] ? m.ema[CTF][String(n)] : undefined, v = num(sv) ? sv : (sv === undefined && cl.length >= n ? ema(cl, n)[cl.length - 1] : null);
+    const tag = num(v) && num(p) ? (p >= v ? '<span class="et6 up">价格在上方 ' + pts6(m.sym, m.d, p - v) + ' 点</span>' : '<span class="et6 dn">价格在下方 ' + pts6(m.sym, m.d, v - p) + ' 点</span>') : '<span class="et6">K 线不够</span>';
+    return '<div class="ec6"><div class="eh6"><i style="background:' + col + '"></i>EMA ' + n + '</div><b>' + (num(v) ? f(v, m.d) : "—") + '</b>' + tag + '</div>'; }).join("");
+  return '<div class="card e6c"><h3>' + ic("layers") + 'EMA · 当前时间框架 <span class="r">' + esc(m.sym) + ' · ' + (B ? CTF : "—") + '</span></h3><div class="eg6">' + cells + '</div>' + tpPart6(m, p) + '</div>';
 }
 function heroCard(m) {
   if (!m) return '<div class="card"><div class="empty">还没有品种数据。电脑上的 JARVIS 开起来几分钟后再发 /app。</div></div>';
   const p = P(m), sc = SC(m), ln = lean(sc), c = num(m.chg) ? (m.chg >= 0 ? "up" : "dn") : "fl";
   const tf = TFS.filter(t => (m.bias || {})[t]).map(t => { const b = BZ[m.bias[t]] || ["–", "fl"]; return '<span class="tfc">' + t + '<b class="' + b[1] + '">' + b[0] + '</b></span>'; }).join("");
   const last = sigsOf(m.sym)[0];
-  return '<div class="card hero"><div class="meta"><b style="color:var(--ink);font-size:15px">' + esc(m.sym) + '</b><span>' + esc(m.zh || "") + '</span><span style="margin-left:auto">更新 ' + esc(m.upd) + (m.dq && m.dq !== "LIVE" ? ' · <b style="color:#e5484d">数据' + esc(m.dqzh || m.dq) + '</b>' : '') + '</span></div>' +
-    '<div class="h1" style="margin-top:6px"><span class="price">' + f(p, m.d) + '</span><span class="chg ' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</span></div>' +
+  return '<div class="card hero"><div class="meta">' + sicon6(m.sym, 24) + '<b style="color:var(--ink);font-size:15px">' + esc(m.sym) + '</b><span>' + esc(m.zh || "") + '</span><span style="margin-left:auto">更新 ' + esc(m.upd) + (m.dq && m.dq !== "LIVE" ? ' · <b style="color:#e5484d">数据' + esc(m.dqzh || m.dq) + '</b>' : '') + '</span></div>' +
+    '<div class="h1" style="margin-top:6px"><span class="price" data-px="' + esc(m.sym) + '">' + f(p, m.d) + '</span><span class="chg ' + c + '">' + (num(m.chg) ? sg(m.chg, 2) + "%" : "") + '</span></div>' +
     '<span class="pill ' + ln[1] + '">' + ln[0] + ' · 综合 ' + sc + '</span>' + (m.overall ? '<div class="why">' + esc(m.overall) + '</div>' : "") +
     '<div class="tfrow">' + tf + '</div>' + sigBox(last) + '</div>';
 }
 function homeTab() {
   const nm = D.name ? ', <span>' + esc(D.name) + '</span>' : "";
   let h = banners() + '<div class="greet"><h1>' + greetWord() + nm + '</h1><p>' + esc(fmt(nowS(), {month: "long", day: "numeric", weekday: "long"})) + ' · 数据 ' + esc(D.gen) + ' <button class="rf" data-act="refresh" aria-label="刷新">↻</button></p></div>' + hq6();
-  h += coachStrip() + heroCard(M());
+  h += coachStrip() + heroCard(M()) + mktList6();
   const t = [];
   const ev = nextHigh(48);
   t.push('<div class="tl"><h4><button class="tlb" data-go="mkt" data-sub="cal">' + ic("cal") + '下一个重要数据</button></h4>' + (ev ?
@@ -674,7 +796,7 @@ function chartCard(m) {
   if (!bars[CTF]) CTF = TFS.find(t => bars[t]) || "M5";
   return '<div class="card"><h3>' + ic("chart") + 'K 线 <span class="r">' + esc(m.sym) + ' · ' + CTF + '</span></h3><canvas id="ch"></canvas><div class="xr" id="xr">按住图表看每根 K 线</div>' +
     '<div class="ctl"><div class="tfsw">' + TFS.filter(t => bars[t]).map(t => '<button data-tf="' + t + '" class="' + (t === CTF ? "on" : "") + '">' + t + '</button>').join("") + '</div>' +
-    '<div class="tgl"><button data-tg="ema" class="' + (CEMA ? "on" : "") + '">EMA20</button><button data-tg="lv" class="' + (CLV ? "on" : "") + '">关键位</button></div></div></div>';
+    '<div class="tgl"><button data-tg="lv" class="' + (CLV ? "on" : "") + '">关键位</button></div></div></div>';
 }
 function ema(v, n) { const k = 2 / (n + 1); let e = v[0]; return v.map(x => (e = x * k + e * (1 - k))); }
 function draw() {
@@ -697,7 +819,6 @@ function draw() {
   B.forEach((b, i) => { const x = i * cw + cw / 2, up = b[4] >= b[1]; g.strokeStyle = g.fillStyle = up ? "#22c55e" : "#ef4444";
     g.beginPath(); g.moveTo(x, y(b[2])); g.lineTo(x, y(b[3])); g.stroke(); const t = y(Math.max(b[1], b[4])), bt = y(Math.min(b[1], b[4]));
     g.fillRect(x - Math.max(1, cw * .32), t, Math.max(2, cw * .64), Math.max(1, bt - t)); });
-  if (CEMA && B.length > 20) { const e = ema(B.map(b => b[4]), 20); g.strokeStyle = "#d4af37"; g.lineWidth = 1.5; g.beginPath(); e.forEach((v, i) => { const x = i * cw + cw / 2; i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.stroke(); g.lineWidth = 1; }
   const last = B[B.length - 1][4]; g.fillStyle = "#2f7be0"; g.fillRect(W - R, y(last) - 8, R, 16); g.fillStyle = "#fff"; g.fillText(f(last, m.d), W - R + 3, y(last) + 4);
   if (CHX != null && B[CHX]) { const b = B[CHX], x = CHX * cw + cw / 2; g.strokeStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
     $("#xr").innerHTML = esc(when(b[0])) + ' 开 <b>' + f(b[1], m.d) + '</b> 高 <b>' + f(b[2], m.d) + '</b> 低 <b>' + f(b[3], m.d) + '</b> 收 <b>' + f(b[4], m.d) + '</b>'; }
@@ -809,11 +930,11 @@ function anaTab() {
   const m = M();
   if (!m) { $("#t-ana").innerHTML = banners() + '<div class="card"><div class="empty">还没有品种数据。</div></div>'; return; }
   const sc = SC(m), ln = lean(sc), t = trendScore(m), r = momScore(m), rg = regime(m);
-  let h = banners() + '<div class="card hero"><div class="meta"><b style="color:var(--ink);font-size:15px">' + esc(m.sym) + '</b><span>' + esc(m.zh || "") + '</span><span style="margin-left:auto">' + (rg ? '<span class="tag g">' + rg[0] + '</span>' : "") + '</span></div>' +
+  let h = banners() + '<div class="card hero"><div class="meta">' + sicon6(m.sym, 24) + '<b style="color:var(--ink);font-size:15px">' + esc(m.sym) + '</b><span>' + esc(m.zh || "") + '</span><span style="margin-left:auto">' + (rg ? '<span class="tag g">' + rg[0] + '</span>' : "") + '</span></div>' +
     gauge(sc, ln[0] + " " + sc, m.eng ? ncheck(m) + " 项检查：多 " + m.eng.buy + " · 空 " + m.eng.sell : "按 4 个周期的方向算", "g3 gbig") +
     '<div class="gsm">' + (t != null ? gauge(t, t >= 60 ? "向上" : t <= 40 ? "向下" : "横走", "趋势", "g3") : "<div></div>") + (r != null ? gauge(r, "RSI " + r, "动量", "g3") : "<div></div>") + '</div>' +
     (rg ? '<div class="why" style="text-align:center">' + esc(rg[1]) + '</div>' : "") + srChips(m) + tkx(m, null) + '</div>';
-  h += oddsCard(m) + chartCard(m) + factorCard(m) + voteCard(m) + heatCard(m) + levelsCard(m) + marketCard() + perfCard();
+  h += oddsCard(m) + chartCard(m) + emaCard6(m) + factorCard(m) + voteCard(m) + heatCard(m) + levelsCard(m) + marketCard() + perfCard();
   $("#t-ana").innerHTML = h; requestAnimationFrame(draw);
 }
 /* ---------- 新闻 + 日历 ---------- */
@@ -830,7 +951,7 @@ function pic(n, lead) {
 }
 function ticker() {
   const ms = (D.mkts || []).filter(m => num(m.chg)); if (!ms.length) return "";
-  const one = ms.map(m => '<button data-s="' + esc(m.sym) + '" class="' + (m.sym === CUR ? "on" : "") + '"><em>' + esc(m.sym) + '</em><span class="' + (m.chg >= 0 ? "up" : "dn") + '">' + sg(m.chg, 2) + '%</span></button>').join("");
+  const one = ms.map(m => '<button data-s="' + esc(m.sym) + '" class="' + (m.sym === CUR ? "on" : "") + '"><em>' + sicon6(m.sym, 16) + esc(m.sym) + '</em><span class="' + (m.chg >= 0 ? "up" : "dn") + '">' + sg(m.chg, 2) + '%</span></button>').join("");
   return '<div class="tick"><div>' + one + one + '</div></div>';
 }
 function newsList() {
@@ -1232,7 +1353,7 @@ function ideaCard6(s) {
 }
 function openSig(key) {
   const s = findSig(key); if (!s) return;
-  $("#sdetb").innerHTML = '<div class="sdh"><div class="sdt"><span class="coin">' + esc(s.sym.charAt(0)) + '</span><div><div class="ttl2">' + esc(s.sym) + '</div><div class="meta">' + esc(when(s.ts)) + '</div></div></div><button class="x" data-close="sdet" aria-label="关闭">✕</button></div>' + ideaCard6(s);
+  $("#sdetb").innerHTML = '<div class="sdh"><div class="sdt">' + sicon6(s.sym, 34) + '<div><div class="ttl2">' + esc(s.sym) + '</div><div class="meta">' + esc(when(s.ts)) + '</div></div></div><button class="x" data-close="sdet" aria-label="关闭">✕</button></div>' + ideaCard6(s);
   sheet("sdet", true);
 }
 function sheet(id, on) { $("#" + id).classList.toggle("on", on); document.body.classList.toggle("lock", on || !!document.querySelector(".acct.on")); }

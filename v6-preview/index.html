@@ -458,7 +458,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter
 <header><div class="hin">
  <div class="hrow">
   <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21.5 20h-19z" fill="none" stroke="#d4af37" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 15h7" stroke="#d4af37" stroke-width="1.8" stroke-linecap="round"/></svg>
-  <div class="logo">JARVIS <span>AI CORE</span></div>
+  <div class="logo">AI CORE</div>
   <div class="bd" id="bdg"></div>
   <button class="av" id="avb" aria-label="账户"><span class="avc" id="avc">J</span></button>
  </div>
@@ -705,11 +705,13 @@ function si6(cls, sz, inner) { return '<span class="si6 ' + cls + '" style="widt
 function flagSi6(k, sz, q) { return FL6[k] ? si6("fl" + (q ? " q" : ""), sz, '<svg viewBox="0 0 20 20" aria-hidden="true">' + FL6[k] + '</svg>') : si6("gen" + (q ? " q" : ""), sz, esc(k.charAt(0))); }
 function sicon6(sym, sz) {
   const b = base6(sym), s = sz || 20;
-  if (/^(XAU|GOLD)/.test(b)) return si6("au", s, "Au");
-  if (/^(XAG|SILVER)/.test(b)) return si6("ag", s, "Ag");
-  if (/^(BTC|XBT)/.test(b)) return si6("btc", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><text x="10" y="14.6" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" transform="rotate(12 10 10)">&#8383;</text></svg>');
-  if (/^ETH/.test(b)) return si6("eth", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2 5.6 10.4 10 13l4.4-2.6z" fill="#fff"/><path d="M10 13.9 5.6 11.3 10 17l4.4-5.7z" fill="#fff" opacity=".75"/></svg>');
-  if (/^SOL/.test(b)) return si6("sol", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 6h8l-1.5 1.6h-8zM5 9.2h8l1.5 1.6h-8zM6.5 12.4h8L13 14h-8z" fill="#fff"/></svg>');
+  let c = null;  /* metals and coins quoted in USD: the coin circle + a US flag, like TradingView */
+  if (/^(XAU|GOLD)/.test(b)) c = si6("au", s, "Au");
+  else if (/^(XAG|SILVER)/.test(b)) c = si6("ag", s, "Ag");
+  else if (/^(BTC|XBT)/.test(b)) c = si6("btc", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><text x="10" y="14.6" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" transform="rotate(12 10 10)">&#8383;</text></svg>');
+  else if (/^ETH/.test(b)) c = si6("eth", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2 5.6 10.4 10 13l4.4-2.6z" fill="#fff"/><path d="M10 13.9 5.6 11.3 10 17l4.4-5.7z" fill="#fff" opacity=".75"/></svg>');
+  else if (/^SOL/.test(b)) c = si6("sol", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 6h8l-1.5 1.6h-8zM5 9.2h8l1.5 1.6h-8zM6.5 12.4h8L13 14h-8z" fill="#fff"/></svg>');
+  if (c) return /^[A-Z]{3}USD$/.test(b) ? '<span class="pi6" style="width:' + Math.round(s * 1.45) + 'px;height:' + s + 'px">' + c + flagSi6("USD", s, 1) + '</span>' : c;
   if (/^(USO|UKO|XTI|XBR|WTI|BRENT|OIL|USOIL|UKOIL|CL)/.test(b)) return si6("oil", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.2c2.6 3.4 4 5.6 4 7.4a4 4 0 0 1-8 0c0-1.8 1.4-4 4-7.4z" fill="#f59e0b"/></svg>');
   if (/^(XNG|NGAS|NATGAS)/.test(b)) return si6("gas", s, '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.8c.6 2.6 3.8 4.2 3.8 7.6a3.8 3.8 0 0 1-7.6 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.8 1.4 2 .2-2.4-.4-4.2.8-6.2z" fill="#38bdf8"/></svg>');
   if (/^[A-Z]{6}$/.test(b) && (FL6[b.slice(0, 3)] || FL6[b.slice(3)])) { const w = Math.round(s * 1.45);

@@ -455,7 +455,114 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter
 .pl6{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mut);font-family:var(--mono);font-variant-numeric:tabular-nums}.pl6 .up{color:#4ade80}.pl6 .dn{color:#f87171}
 .no6{font-size:14px;color:var(--mut);padding:4px 0}
 .cl6{width:26px;height:26px;flex:none;display:block;border-radius:22%;box-shadow:0 0 10px rgba(80,150,255,.35)}#ld6{position:fixed;inset:0;z-index:9999;background:#030814;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease}#ld6.out{opacity:0;pointer-events:none}#ld6 canvas{width:min(64vw,300px);height:min(64vw,300px);border-radius:22%}
+#sky6{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:none;pointer-events:none}body.ai #sky6{display:block}.core.g6{display:block;position:relative;padding:0;margin:0;overflow:hidden}#bcv.gal6{display:block;width:100%;height:300px;border-radius:0;cursor:pointer;transition:height .5s;-webkit-mask-image:radial-gradient(ellipse 60% 55% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 60% 55% at 50% 50%,#000 62%,transparent 100%)}.core.mini #bcv.gal6{width:100%;height:96px}.g6cap{text-align:center;font-size:12px;color:#8ea6d8;margin:-6px 0 10px;letter-spacing:.3px}.core.mini .g6cap{display:none}.brief{background:linear-gradient(160deg,rgba(46,84,190,.38),rgba(12,22,58,.55) 75%);border:1px solid rgba(130,170,255,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 30px rgba(20,40,120,.25)}.brief:before{color:#9cc2ff}.brief.typ:after{color:#9cc2ff}
 </style></head><body>
+<canvas id="sky6" aria-hidden="true"></canvas>
+<script>
+/* JARVIS galaxy brain (JARVIS tab) + twinkling sky. 2026-12-18. Labels use the real snapshot (D): prices from the
+   panel data, gold = a symbol with an open signal, a green line goes to the symbol "being analysed" in turn. */
+const RM6 = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let GALI = null;
+function galImg6() {
+  if (GALI) return GALI; GALI = {c: null};
+  const im = new Image(); im.decoding = "async"; im.src = "galaxy6.jpg";
+  im.onload = () => { try { galA6(im); } catch (e) { GALI.c = im; GALI.raw = true; } };   /* raw = draw with "screen" (black adds nothing) */
+  return GALI;
+}
+function galA6(im) { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const q = c.getContext("2d"); q.drawImage(im, 0, 0); const id = q.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (let k = 0; k < d.length; k += 4) { const m = Math.max(d[k], d[k + 1], d[k + 2]); if (m < 3) { d[k + 3] = 0; continue; }
+      d[k] = d[k] * 255 / m; d[k + 1] = d[k + 1] * 255 / m; d[k + 2] = d[k + 2] * 255 / m; d[k + 3] = m; }
+    q.putImageData(id, 0, 0); GALI.c = c;
+}
+function galSyms6() {
+  const ms = (D && D.mkts) || [], open = new Set((D && D.sigs || []).filter(s => s.oc === "OPEN").map(s => s.sym));
+  const pick = ms.filter(m => open.has(m.sym));
+  ms.slice().sort((a, b) => Math.abs(SC(b) - 50) - Math.abs(SC(a) - 50)).forEach(m => { if (pick.length < 7 && pick.indexOf(m) < 0) pick.push(m); });
+  const R = [.62, .72, .82, .92];
+  return pick.slice(0, 7).map((m, i) => ({m, sym: m.sym, r: R[i % 4], a0: i * 2.39996 + .4, sig: open.has(m.sym)}));
+}
+function gal6(cv) {
+  const x = cv.getContext("2d"), gi = galImg6(), sph = [], N = 900;
+  for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; sph.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+  let syms = galSyms6(), W = 0, H = 0, cx, cy, R, t = 0, last = 0, raf = 0, frame = 0;
+  const tilt = .48;
+  function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
+    cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); cx = W / 2; cy = H * .5; R = Math.min(W * .6, H * .95); }
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { size(); if (RM6) drawG6(); }) : null;
+  if (ro) ro.observe(cv); size();
+  const P = (r, a) => [cx + Math.cos(a) * r * R, cy + Math.sin(a) * r * R * tilt];
+  function drawG6() {
+    if (!W) return; x.clearRect(0, 0, W, H);
+    if (gi.c) { x.save(); if (gi.raw) x.globalCompositeOperation = "screen"; x.translate(cx, cy); x.scale(1, tilt); x.rotate(t * .025); x.drawImage(gi.c, -R, -R, 2 * R, 2 * R); x.restore(); }
+    const sr = Math.min(W, H) * .2;
+    let g = x.createRadialGradient(cx, cy, 0, cx, cy, sr * 1.6); g.addColorStop(0, "rgba(60,110,240,.55)"); g.addColorStop(1, "rgba(20,40,120,0)");
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, sr * 1.6, 0, 7); x.fill();
+    x.strokeStyle = "rgba(150,180,240,.13)"; x.lineWidth = 1;
+    for (const r of [.62, .72, .82, .92]) { x.beginPath(); x.ellipse(cx, cy, r * R, r * R * tilt, 0, 0, 7); x.stroke(); }
+    const ca = Math.cos(t * .3), sa = Math.sin(t * .3), ct = Math.cos(.35), st = Math.sin(.35);
+    for (const [a, b, c] of sph) { const X = a * ca + c * sa, Z = -a * sa + c * ca, Y = b * ct - Z * st, Z2 = b * st + Z * ct, d = (Z2 + 1) / 2;
+      if (d < .3) continue; x.fillStyle = "rgba(" + (150 + 100 * d | 0) + "," + (185 + 65 * d | 0) + ",255," + (.2 + .8 * d) + ")";
+      x.beginPath(); x.arc(cx + X * sr, cy + Y * sr, (.5 + 1.5 * d) * sr / 110, 0, 7); x.fill(); }
+    g = x.createRadialGradient(cx, cy, 0, cx, cy, sr * .28); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(190,220,255,.8)"); g.addColorStop(1, "rgba(100,150,255,0)");
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, sr * .28, 0, 7); x.fill();
+    [[0, .45], [1, -.45]].forEach(([k, rot]) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = "rgba(170,205,255,.4)";
+      x.beginPath(); x.ellipse(0, 0, sr * 1.5, sr * .42, 0, 0, 7); x.stroke(); const a = t * .7 + k * 3;
+      x.fillStyle = "#eef5ff"; x.shadowColor = "#9cc2ff"; x.shadowBlur = 14; x.beginPath(); x.arc(Math.cos(a) * sr * 1.5, Math.sin(a) * sr * .42, 2.8, 0, 7); x.fill();
+      x.shadowBlur = 0; x.restore(); });
+    if (!syms.length) return;
+    const pts = syms.map((s, i) => { const a = s.a0 + t * .05 / s.r; return [...P(s.r, a), s, i]; });
+    const act = pts[Math.floor(t / 3) % pts.length];
+    const lg = x.createLinearGradient(cx, cy, act[0], act[1]); lg.addColorStop(0, "rgba(62,230,190,0)"); lg.addColorStop(1, "rgba(62,230,190,.9)");
+    x.strokeStyle = lg; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy); x.quadraticCurveTo((cx + act[0]) / 2, cy - R * .3, act[0], act[1]); x.stroke();
+    x.font = '500 10px "JetBrains Mono",ui-monospace,monospace';
+    pts.forEach(([p, q, s, i]) => { const on = act[3] === i, col = s.sig ? "#f2c46b" : on ? "#3ee6c0" : "#d6e4ff";
+      const behind = q < cy && Math.abs(p - cx) < sr * 1.1 && Math.abs(q - cy) < sr; x.globalAlpha = behind ? .35 : 1;
+      x.fillStyle = col; x.shadowColor = col; x.shadowBlur = on || s.sig ? 20 : 10; x.beginPath(); x.arc(p, q, on || s.sig ? 5 : 3, 0, 7); x.fill(); x.shadowBlur = 0;
+      const px = P6(s.m), lbl = s.sym + "  " + (px == null ? "—" : f(px, s.m.d)), w = x.measureText(lbl).width + 12;
+      let lx = p + 8; if (lx + w > W - 2) lx = p - 8 - w; lx = Math.max(2, Math.min(lx, W - w - 2));
+      x.fillStyle = "rgba(6,10,20,.82)"; x.strokeStyle = s.sig ? "rgba(242,196,107,.8)" : on ? "rgba(62,230,190,.7)" : "rgba(180,200,240,.4)";
+      x.beginPath(); if (x.roundRect) x.roundRect(lx, q - 9, w, 17, 3); else x.rect(lx, q - 9, w, 17); x.fill(); x.stroke();
+      x.fillStyle = "#e6edf7"; x.fillText(lbl, lx + 6, q + 3); x.globalAlpha = 1; });
+  }
+  function step(now) { raf = 0;
+    if (!cv.isConnected) { if (ro) ro.disconnect(); return; }
+    if (cv.offsetParent && !document.hidden) { if (!W) size(); const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; t += dt;
+      if (++frame % 600 === 0) syms = galSyms6(); drawG6(); }
+    last = now; raf = requestAnimationFrame(step); }
+  if (RM6) { const k = setInterval(() => { if (!cv.isConnected) return clearInterval(k); if (gi.c) { drawG6(); clearInterval(k); } }, 200); drawG6(); }
+  else raf = requestAnimationFrame(step);
+  return {refresh() { syms = galSyms6(); if (RM6) drawG6(); }};
+}
+function P6(m) { try { return P(m); } catch (e) { return null; } }
+/* twinkling sky behind the JARVIS tab only (body.ai) */
+let SKY6 = 0;
+function sky6() {
+  if (SKY6) return; SKY6 = 1;
+  const k = document.getElementById("sky6"); if (!k) return; const y = k.getContext("2d"); let st = [], w = 0, h = 0, T = 0, last = 0;
+  function sz() { const d = Math.min(2, devicePixelRatio || 1); w = innerWidth; h = innerHeight; k.width = w * d; k.height = h * d; y.setTransform(d, 0, 0, d, 0, 0);
+    st = Array.from({length: Math.min(900, Math.round(w * h / 900))}, () => [Math.random() * w, Math.random() * h, Math.random() * 1.3 + .2, Math.random() * 6.28, Math.random() < .12]); }
+  addEventListener("resize", () => { sz(); if (RM6) fr(); }); sz();
+  function fr() { y.fillStyle = "#03050b"; y.fillRect(0, 0, w, h);
+    let n = y.createRadialGradient(w * .2, h * .15, 0, w * .2, h * .15, w * .7); n.addColorStop(0, "rgba(60,70,160,.22)"); n.addColorStop(1, "rgba(0,0,0,0)"); y.fillStyle = n; y.fillRect(0, 0, w, h);
+    n = y.createRadialGradient(w * .85, h * .8, 0, w * .85, h * .8, w * .6); n.addColorStop(0, "rgba(90,40,140,.16)"); n.addColorStop(1, "rgba(0,0,0,0)"); y.fillStyle = n; y.fillRect(0, 0, w, h);
+    for (const s of st) { const a = .35 + .65 * Math.abs(Math.sin(T * .8 + s[3])); y.fillStyle = s[4] ? "rgba(170,200,255," + a + ")" : "rgba(230,236,255," + a * .8 + ")";
+      y.beginPath(); y.arc(s[0], s[1], s[2] * .6, 0, 7); y.fill(); } }
+  function f6(now) { if (document.body.classList.contains("ai") && !document.hidden) { T += last ? Math.min(.05, (now - last) / 1000) : 1 / 60; fr(); }
+    last = now; requestAnimationFrame(f6); }
+  if (RM6) fr(); else requestAnimationFrame(f6);
+}
+/* the 4 question buttons: 4 of 12 at random each time; the ones about a direction use the live readings */
+function sugg6() {
+  const ms = ((D && D.mkts) || []).slice().sort((a, b) => SC(b) - SC(a)), hi = ms[0], lo = ms[ms.length - 1];
+  const pool = ["XAUUSD 现在怎么看？", "接下来有什么重要数据？", "最近的信号表现怎样？", "哪个品种最强？", "今晚纽约盘要注意什么？",
+    lo && SC(lo) <= 38 ? lo.sym + " 为什么偏空？" : "哪个品种最偏空？", "哪些品种现在不适合进场？", "美元强还是弱？",
+    hi && SC(hi) >= 62 ? hi.sym + " 为什么最偏多？" : "哪个品种最偏多？", "今天的新闻对黄金有什么影响？",
+    "哪个品种波动最大？", "你今天学到了什么？"];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, 4);
+}
+</script>
 <div id="ld6" aria-hidden="true"><canvas id="ldc6"></canvas></div>
 <script>
 /* AI CORE icon (v6, 2026-12-18): canvas particle sphere. core6(canvas, {css, text, bg, round, still}) */
@@ -1171,12 +1278,12 @@ function type(el, t, done) {
 function aiTab() {
   if (AI_INIT) return; AI_INIT = true;
   const m = M();
-  const sugg = [(m ? m.sym : "黄金") + " 现在怎么看？", "接下来有什么重要数据？", "最近的信号表现怎样？", "哪个品种最强？"];
-  $("#t-ai").innerHTML = '<div class="ctop"><span>数据 ' + esc(D.gen) + '</span><button data-act="newchat">新对话</button></div><div class="core" id="core"><canvas class="bcv" id="bcv" width="420" height="420" tabindex="0" aria-label="打开 JARVIS 大脑"></canvas></div>' +
-    '<button class="bhint" data-act="brain"><i></i>JARVIS 大脑 · 学习记录</button>' + coachMem() +
+  const sugg = sugg6(); void m;
+  $("#t-ai").innerHTML = '<div class="ctop"><span>数据 ' + esc(D.gen) + '</span><button data-act="newchat">新对话</button></div><div class="core g6" id="core"><canvas class="bcv gal6" id="bcv" tabindex="0" role="button" aria-label="打开 JARVIS 大脑和学习记录"></canvas><div class="g6cap">轻点星系 · JARVIS 大脑与学习记录</div></div>' +
+    coachMem() +
     '<div class="chat" id="chat"><div class="brief" id="brief"></div><div class="sugg" id="sugg">' + sugg.map(q => '<button data-q="' + esc(q) + '">' + esc(q) + '</button>').join("") + '</div></div>';
   type($("#brief"), briefText(), () => $("#sugg").classList.add("on"));
-  startBrain($("#bcv"), 210, false);
+  sky6(); gal6($("#bcv"));
 }
 function coachMem() {
   const c = D.coach; if (!c) return "";

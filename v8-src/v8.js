@@ -392,7 +392,7 @@ function aiTab() {
 let DET8 = null;
 function back8() { const m = M(); return '<div class="bk8"><button data-act8="back8">' + '<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>' + '行情</button><span>' + (m ? esc(m.sym) + ' · ' + esc(m.zh || "") : "") + '</span></div>'; }
 function homeTab() {
-  if (DET8 && mk(DET8) && !dqOk8(mk(DET8))) { CUR = DET8; header(); $("#t-home").innerHTML = back8() + banners() + ana8Card(mk(DET8)); window.scrollTo(0, 0); return; }
+  if (DET8 && mk(DET8) && !dqOk8(mk(DET8)) && !ana8Off8()) { CUR = DET8; header(); $("#t-home").innerHTML = back8() + banners() + ana8Card(mk(DET8)); window.scrollTo(0, 0); return; }
   if (DET8 && mk(DET8)) { CUR = DET8; header(); anaTabOld(); window.scrollTo(0, 0); return; }
   DET8 = null;
   $("#t-home").innerHTML = banners() + '<div class="pg8"><h2>行情</h2></div>' + mktList6();
@@ -815,18 +815,20 @@ function loadAna8(m) {
   if (!hasApi()) return (AN8[k] = {r: {ok: false}, t: now}).r;
   AN8[k] = {busy: true, t: now};
   api("/api/analyze?sym=" + encodeURIComponent(k), {wait: 30000}).then(r => {
-    AN8[k] = {r: r && r.ok ? r : {ok: false}, t: Date.now()};
+    AN8[k] = {r: r && r.ok ? r : {ok: false, code: r && r.code}, t: Date.now()};
     const el = document.getElementById("an9-" + k); if (el) el.outerHTML = ana8Card(mk(k) || m);
   }).catch(() => { AN8[k] = {r: {ok: false}, t: Date.now()}; const el = document.getElementById("an9-" + k); if (el) el.outerHTML = ana8Card(mk(k) || m); });
   return null;
 }
+function ana8Off8() { return D && D.role === "member"; }   /* owner-only for now: members see nothing new */
 function ana8Card(m) {
-  if (!m) return "";
+  if (!m || ana8Off8()) return "";
   const dq = m.dq || "LIVE", head = '<h3>' + ic("layers") + '市场分析 <span class="r"><span class="dq9 ' + (dq === "LIVE" ? "ok" : dq === "MARKET_CLOSED" ? "cl" : "bad") + '">' + esc(dqName8(dq)) + '</span></span></h3>';
   const wrap = x => '<div class="card an9" id="an9-' + esc(m.sym) + '">' + head + x + '</div>';
   if (!dqOk8(m)) return wrap('<div class="no9">' + i8("alert") + '<p>' + esc(m.sym) + ' 现在' + esc(dqName8(dq)) + '，不给分析和价位。数据恢复后会自动更新。</p></div><div class="ft9">A 市场分析，不是信号</div>');
   const r = loadAna8(m);
   if (!r) return wrap('<div class="ld9"><span class="spn"></span>正在分析 ' + esc(m.sym) + '…</div>');
+  if (!r.ok && r.code === "owner_only") return "";
   if (!r.ok) return wrap('<div class="no9">' + i8("alert") + '<p>市场分析暂时用不了，稍后再试。下面的 K 线和关键位不受影响。</p></div>');
   const dz = {BUY: ["偏多", "up"], SELL: ["偏空", "dn"]}[r.dir] || ["不明确", "fl"];
   const lv = a => Array.isArray(a) && a.length ? a.slice(0, 3).map(x => '<span><b>' + f(num(x) ? x : x.v, m.d) + '</b>' + (x && x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span>').join("") : '<span><b>—</b></span>';

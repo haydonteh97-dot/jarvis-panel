@@ -86,7 +86,8 @@ function demoD8() {
   ];
   const fmtT = ts => { try { return new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(ts * 1000)); } catch (e) { return ""; } };
   sigs.forEach(x => x.t = fmtT(x.ts)); news.forEach(x => x.t = fmtT(x.ts)); cal.forEach(x => x.t = fmtT(x.ts));
-  return {v: 2, gen: fmtT(now), ts: now, tz: "Asia/Kuala_Lumpur", online: true, name: "boss", acct: {type: "示例"}, mkts, sigs, cal, news,
+  demoJfi8(mkts, now);
+  return {v: 2, sid: "J-" + (now * 7919 % 1e10).toString(36).toUpperCase().padStart(10, "M").slice(-10), gen: fmtT(now), ts: now, tz: "Asia/Kuala_Lumpur", online: true, name: "boss", acct: {type: "示例"}, mkts, sigs, cal, news,
     week: {signals: 4, wins: 2, losses: 1, open: 1, win_rate: .67, total_r: 2, pf: 3}, ui: {ask: false, shot: true},
     perf: {n: 24, wr: .54, avg: .31, tot: 7.5, dd: 3, curve: [0, 1.5, .5, -.5, 1, 2.5, 1.5, 3, 2, 3.5, 5, 4, 3, 4.5, 6, 5, 6.5, 5.5, 4.5, 6, 7.5, 6.5, 6, 7.5]}};
 }
@@ -94,9 +95,10 @@ function demoD8() {
 /* ---------- 2) market row tags ---------- */
 function mtag8(m) {
   try {
+    if (m.dq && m.dq !== "LIVE") return '<i class="kt8 q">' + esc(dqName8(m.dq)) + '</i>';
     const p = P(m); if (!num(p) || !m.lv) return "";
     const atr = num(m.lv.atr_d1) ? m.lv.atr_d1 : (num(m.atrp) ? p * m.atrp / 100 : null); if (!atr) return "";
-    const rows = lvRows(m).filter(x => x[1] !== "轴心 P").map(x => x[0]); if (!rows.length) return "";
+    const kr = keyRows8(m), rows = kr.length ? kr : lvRows(m).filter(x => x[1] !== "轴心 P").map(x => x[0]); if (!rows.length) return "";
     const B = (m.bars && m.bars.M5) || [], past = B.slice(-13, -1).map(b => b[4]);
     for (const L of rows) {   /* closed on the other side within the last hour, now clearly through but not far */
       if (past.length && p > L + .02 * atr && p - L < .25 * atr && past.some(c => c < L - .03 * atr)) return '<i class="kt8 u">刚突破</i>';
@@ -153,7 +155,8 @@ function riskPlan8(m, dir) {
   const p = P(m), d = m.d, atr = (m.lv && num(m.lv.atr_d1)) ? m.lv.atr_d1 : p * ((m.atrp || .6) / 100);
   const rows = lvRows(m).map(x => x[0]);
   const below = rows.filter(x => x < p - .02 * atr), above = rows.filter(x => x > p + .02 * atr);
-  const sup = below.length ? Math.max(...below) : p - .4 * atr, res = above.length ? Math.min(...above) : p + .5 * atr;
+  const ks = keyLv8(m, "sup", p), kr = keyLv8(m, "res", p);
+  const sup = num(ks) ? ks : below.length ? Math.max(...below) : p - .4 * atr, res = num(kr) ? kr : above.length ? Math.min(...above) : p + .5 * atr;
   const k = dir === "BUY" ? 1 : -1, key = dir === "BUY" ? sup : res, stop = key - k * .15 * atr;
   const lowE = key + k * .03 * atr, mid = (lowE + p) / 2, hw = Math.max(.005 * atr, Math.min(.05 * atr, Math.abs(p - lowE) / 4));
   const mk = (entry, zone, lbl, how) => { const risk = Math.abs(entry - stop); return {entry, zone, stop, tp: entry + k * 1.5 * risk, risk, lbl, how}; };
@@ -284,7 +287,7 @@ function shotResult8(url, sym, tf, srv) {
     scen8(m, R) + detail8(m, R, SHOT8.A, SHOT8.I, srv.detail) +
     '<div class="un8">' + i8("alert") + '<p><b>看不准的地方：</b>截图没有成交量，也看不出是不是最新的行情。用前先看实时价格。</p></div>' +
     '<div class="ch8"><button data-act8="alert">' + i8("bell") + '到进场区提醒我</button><button data-go="sig">' + i8("sig") + '看 ENGINE 交易思路</button></div>' +
-    '<div class="ft8">截图分析只做参考，不构成投资建议。RR 都是 1:1.5，只看 TP1。</div></div>';
+    '<div class="ft8">截图分析只做参考，不构成投资建议。RR 都是 1:1.5，只看 TP1。' + sidTx8(srv.sid || (!LIVE8 && D && D.sid)) + '</div></div>';
   out8(h, "dec s8");
 }
 function pickFile8() { const i = document.getElementById("fi8"); if (i) { i.value = ""; i.click(); } }
@@ -389,9 +392,10 @@ function aiTab() {
 let DET8 = null;
 function back8() { const m = M(); return '<div class="bk8"><button data-act8="back8">' + '<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>' + '行情</button><span>' + (m ? esc(m.sym) + ' · ' + esc(m.zh || "") : "") + '</span></div>'; }
 function homeTab() {
+  if (DET8 && mk(DET8) && !dqOk8(mk(DET8))) { CUR = DET8; header(); $("#t-home").innerHTML = back8() + banners() + ana8Card(mk(DET8)); window.scrollTo(0, 0); return; }
   if (DET8 && mk(DET8)) { CUR = DET8; header(); anaTabOld(); window.scrollTo(0, 0); return; }
   DET8 = null;
-  $("#t-home").innerHTML = banners() + '<div class="pg8"><h2>行情</h2><p>点一个品种，看 K 线、EMA、关键位和评分。</p></div>' + mktList6();
+  $("#t-home").innerHTML = banners() + '<div class="pg8"><h2>行情</h2><p>点一个品种，看市场分析、K 线、EMA 和关键位。' + (D.sid ? '<br><span class="sid8">快照 ' + esc(D.sid) + (D.gen ? ' · ' + esc(D.gen) : '') + '</span>' : '') + '</p></div>' + mktList6();
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t || !D || !D.mkts) return;
@@ -751,4 +755,87 @@ function demoSrv8(m, R, A, I, tf) {
     A.news.length ? "接下来要留意 " + esc(when(A.news[0].ts)) + " 的 " + esc(A.news[0].c + " " + A.news[0].title) + "，公布前后波动会变大，最好避开那段时间进场。" : (closed8(nowS()) ? "现在周末休市，周一开盘前不用急。" : "72 小时内没有高影响数据，消息面比较安静。")
   ].join("\n");
   return {think, detail: {"价格行为": pa, "SMC/ICT": smc, "指标": ind, "背景": bg}};
+}
+
+/* ---------- JFI (Dec 19): data status, server key levels, A 市场分析 ---------- */
+const DQ8 = {LIVE: "实时", MARKET_CLOSED: "休市", STALE: "数据过期", DISCONNECTED: "数据断线", DATA_GAP: "数据缺口", UNKNOWN: "数据状态不明"};
+function dqName8(q) { return DQ8[q] || String(q || ""); }
+function dqOk8(m) { return !m.dq || m.dq === "LIVE" || m.dq === "MARKET_CLOSED"; }
+function sidTx8(sid) { return sid ? '<span class="sid8">快照 ' + esc(sid) + '</span>' : ""; }
+function keyArr8(m, side) { const a = m.key && Array.isArray(m.key[side]) ? m.key[side] : []; return a.map(x => num(x) ? x : x && x.v).filter(num); }
+function keyRows8(m) { return keyArr8(m, "sup").concat(keyArr8(m, "res")); }
+function keyLv8(m, side, p) {   /* nearest server level on the right side of price */
+  const a = keyArr8(m, side).filter(v => side === "sup" ? v < p : v > p);
+  return a.length ? (side === "sup" ? Math.max(...a) : Math.min(...a)) : null;
+}
+function demoJfi8(mkts, now) {
+  const shut = closed8(now);
+  mkts.forEach(m => {
+    const rows = lvRows(m).filter(x => x[1] !== "轴心 P"), p = m.lv.last_close;
+    const sup = rows.filter(x => x[0] < p).sort((a, b) => b[0] - a[0]).slice(0, 2), res = rows.filter(x => x[0] > p).sort((a, b) => a[0] - b[0]).slice(0, 2);
+    m.key = {sup: sup.map(x => ({v: x[0], why: x[1]})), res: res.map(x => ({v: x[0], why: x[1]}))};
+    m.dq = m.sym === "USOUSD" ? "STALE" : (shut && m.cls !== "crypto") ? "MARKET_CLOSED" : "LIVE";
+    m.dqzh = dqName8(m.dq);
+  });
+}
+/* sample in the exact field format the panel wants from GET /api/analyze?sym= (preview only) */
+function demoAna8(m) {
+  const A = sm8(m, "H1"), I = ind8(m, "H1", P(m)), d = m.d, F = v => f(v, d);
+  const nm = {u: "多", d: "空", n: "震荡"}, mt = {}; (A ? A.mtf : []).forEach(([t, v]) => mt[t] = v);
+  const tfs = ["M15", "H1", "H4"].filter(t => mt[t]), why = tfs.map(t => t + " " + nm[mt[t]]).join("、");
+  const h1 = mt.H1, h4 = mt.H4, dir = h1 === "u" && h4 !== "d" ? "BUY" : h1 === "d" && h4 !== "u" ? "SELL" : "NONE";
+  const ks = m.key.sup || [], kr = m.key.res || [], s1 = ks[0], r1 = kr[0], s2 = ks[1], r2 = kr[1];
+  let tech = "K 线不够。", reg = "看不出。";
+  if (I) {
+    const e = I.ema.map(x => x.v), bull = e[0] > e[1] && e[1] > e[2], bear = e[0] < e[1] && e[1] < e[2];
+    tech = "H1 EMA 20 / 50 / 100 " + (bull ? "多头排列" : bear ? "空头排列" : "缠在一起") + "，价格在 EMA 20 " + (I.p >= e[0] ? "上方" : "下方") + "；RSI " + Math.round(I.rsi) + "，MACD 柱子" + (I.hist >= 0 ? "在零上" : "在零下") + "。";
+    reg = num(I.adx) ? (I.adx >= 25 ? "趋势行情（ADX " + Math.round(I.adx) + "）" : I.adx >= 20 ? "趋势偏弱（ADX " + Math.round(I.adx) + "）" : "区间震荡（ADX " + Math.round(I.adx) + "）") + "，H1 ATR 约 " + pts6(m.sym, d, I.atr) + " 点。" : "看不出。";
+  }
+  const lvT = x => x ? F(x.v) + (x.why ? "（" + x.why + "）" : "") : "—";
+  const base = dir === "BUY" ? (s1 ? "守住 " + F(s1.v) + " 后回踩企稳，再往 " + (r1 ? F(r1.v) : "上方阻力") + " 推进。" : "回踩不破就继续向上。")
+    : dir === "SELL" ? (r1 ? "压在 " + F(r1.v) + " 下方，反弹无力后往 " + (s1 ? F(s1.v) : "下方支撑") + " 回落。" : "反弹不过就继续向下。")
+    : "在 " + (s1 ? F(s1.v) : "支撑") + " 到 " + (r1 ? F(r1.v) : "阻力") + " 之间来回，等一边突破。";
+  const alt = dir === "BUY" ? (s1 ? "跌破 " + F(s1.v) + "，回到 " + (s2 ? F(s2.v) : "下一层支撑") + " 再看。" : "回踩跌破就转弱。")
+    : dir === "SELL" ? (r1 ? "站上 " + F(r1.v) + "，反弹延伸到 " + (r2 ? F(r2.v) : "上一层阻力") + "。" : "反弹站稳就转强。")
+    : "放量突破 " + (r1 ? F(r1.v) : "阻力") + " 偏多，跌破 " + (s1 ? F(s1.v) : "支撑") + " 偏空。";
+  const inv = dir === "BUY" ? (s1 ? "H1 收盘跌破 " + F(s1.v) + "。" : "H1 结构转成低点下移。") : dir === "SELL" ? (r1 ? "H1 收盘站上 " + F(r1.v) + "。" : "H1 结构转成高点上移。") : "区间被收盘突破，看突破方向。";
+  const nx = A && A.news.length ? esc(when(A.news[0].ts)) + " 有 " + esc(A.news[0].c + " " + A.news[0].title) + "，前后波动会放大。" : "";
+  const risk = (m.dq === "MARKET_CLOSED" ? "休市中，开盘可能跳空，收盘价位到时要重看。" : "") + nx + (m.cls === "crypto" ? "周末流动性薄，容易急拉急跌。" : "") || "暂时没有特别风险，照常控制仓位。";
+  const concl = dir === "BUY" ? "偏多，但不追高，等回踩支撑再看。" : dir === "SELL" ? "偏空，但不追空，等反弹到阻力再看。" : "方向不明确，先观望。";
+  return {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, dir_why: why, tech, regime: reg,
+    sup: ks.map(x => ({v: x.v, why: x.why})), res: kr.map(x => ({v: x.v, why: x.why})), base, alt, invalid: inv, risk, concl, sig: "A 市场分析，不是信号"};
+}
+const AN8 = {};
+function loadAna8(m) {
+  const k = m.sym, c = AN8[k], now = Date.now();
+  if (m.ana && m.ana.sym) return m.ana;
+  if (DEMO8) return (AN8[k] = {r: demoAna8(m), t: now}).r;
+  if (c && c.r && now - c.t < 60000) return c.r;
+  if (c && c.busy) return null;
+  if (!hasApi()) return (AN8[k] = {r: {ok: false}, t: now}).r;
+  AN8[k] = {busy: true, t: now};
+  api("/api/analyze?sym=" + encodeURIComponent(k), {wait: 30000}).then(r => {
+    AN8[k] = {r: r && r.ok ? r : {ok: false}, t: Date.now()};
+    const el = document.getElementById("an9-" + k); if (el) el.outerHTML = ana8Card(mk(k) || m);
+  }).catch(() => { AN8[k] = {r: {ok: false}, t: Date.now()}; const el = document.getElementById("an9-" + k); if (el) el.outerHTML = ana8Card(mk(k) || m); });
+  return null;
+}
+function ana8Card(m) {
+  if (!m) return "";
+  const dq = m.dq || "LIVE", head = '<h3>' + ic("layers") + '市场分析 <span class="r"><span class="dq9 ' + (dq === "LIVE" ? "ok" : dq === "MARKET_CLOSED" ? "cl" : "bad") + '">' + esc(dqName8(dq)) + '</span></span></h3>';
+  const wrap = x => '<div class="card an9" id="an9-' + esc(m.sym) + '">' + head + x + '</div>';
+  if (!dqOk8(m)) return wrap('<div class="no9">' + i8("alert") + '<p>' + esc(m.sym) + ' 现在' + esc(dqName8(dq)) + '，不给分析和价位。数据恢复后会自动更新。</p></div><div class="ft9">A 市场分析，不是信号</div>');
+  const r = loadAna8(m);
+  if (!r) return wrap('<div class="ld9"><span class="spn"></span>正在分析 ' + esc(m.sym) + '…</div>');
+  if (!r.ok) return wrap('<div class="no9">' + i8("alert") + '<p>市场分析暂时用不了，稍后再试。下面的 K 线和关键位不受影响。</p></div>');
+  const dz = {BUY: ["偏多", "up"], SELL: ["偏空", "dn"]}[r.dir] || ["不明确", "fl"];
+  const lv = a => Array.isArray(a) && a.length ? a.slice(0, 3).map(x => '<span><b>' + f(num(x) ? x : x.v, m.d) + '</b>' + (x && x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span>').join("") : '<span><b>—</b></span>';
+  const row = (k, v) => v ? '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>' : "";
+  let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的，开盘后要重看</div>' : "") +
+    '<div class="top9"><div><small>' + esc(r.sym || m.sym) + (m.zh ? " · " + esc(m.zh) : "") + '</small><b class="' + dz[1] + '">' + dz[0] + '</b></div>' + (r.dir_why ? '<p>' + esc(r.dir_why) + '</p>' : '') + '</div>' +
+    '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
+    row("技术面", r.tech) + row("市场状态", r.regime) + row("Base Case", r.base) + row("Alternative Case", r.alt) + row("失效条件", r.invalid) + row("风险", r.risk) +
+    '<div class="cc9"><span>结论</span><p>' + esc(r.concl || "—") + '</p></div>' +
+    '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span>' + sidTx8(r.sid || D.sid) + '</div>';
+  return wrap(h);
 }

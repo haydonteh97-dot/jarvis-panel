@@ -1,0 +1,45 @@
+# A 市场分析: what the panel needs from the VPS
+
+The panel preview now has a "市场分析" card at the top of each symbol's 行情 detail page. It reads one of these, in order:
+1. `m.ana` inside the snapshot (if the VPS prefers to push it), or
+2. `GET /api/analyze?sym=XAUUSD` (same headers as the other panel calls: X-Jarvis-Token, X-Tg-Init). The page calls it once when the detail page opens and caches it for 60 s per symbol. Timeout 30 s.
+
+## Response (success)
+```json
+{
+  "ok": true,
+  "sid": "J-MHHDNKLVMM",
+  "sym": "BTCUSD",
+  "dq": "LIVE",
+  "ts": 1797651000,
+  "dir": "BUY",
+  "dir_why": "M5 震荡、H1 多、H4 震荡",
+  "tech": "H1 EMA 20 / 50 / 100 多头排列，价格在 EMA 20 上方；RSI 58，MACD 柱子在零上。",
+  "regime": "趋势偏弱（ADX 22），H1 ATR 约 759 点。",
+  "sup": [{"v": 87070, "why": "S1"}, {"v": 86420, "why": "昨天最低"}],
+  "res": [{"v": 88448, "why": "R1"}, {"v": 88968, "why": "昨天最高"}],
+  "base": "守住 87070 后回踩企稳，再往 88448 推进。",
+  "alt": "跌破 87070，回到 86420 再看。",
+  "invalid": "H1 收盘跌破 87070。",
+  "risk": "周末流动性薄，容易急拉急跌。",
+  "concl": "偏多，但不追高，等回踩支撑再看。",
+  "sig": "A 市场分析，不是信号"
+}
+```
+- `dir`: "BUY" (偏多), "SELL" (偏空) or "NONE" (不明确).
+- `sup` / `res`: nearest first; up to 3 shown. Plain numbers are also accepted.
+- Any text field may be left out; the page skips that row.
+- Prices must come from MT5 data only (same anti-fabrication rule as /api/shot).
+
+## Failure
+`{"ok": false}` or any error/timeout: the card says "市场分析暂时用不了，稍后再试", the rest of the page stays.
+
+## Data status (from the snapshot, `m.dq`)
+- LIVE: full card.
+- MARKET_CLOSED: full card with the label "非实时 收盘回顾".
+- STALE / DISCONNECTED / DATA_GAP / UNKNOWN: the page does not call /api/analyze, shows no analysis and no prices (list row shows "—" + status, detail page shows only the status card). The VPS should also refuse /api/analyze for these with `{"ok": false, "code": "dq"}`.
+
+## Other snapshot fields now used
+- `snap.sid`: shown under the 行情 heading and in each analysis card footer.
+- `srv.sid` on /api/shot results: shown in the screenshot result footer.
+- `m.key.sup[i].v` / `m.key.res[i].v`: used for 截图分析 risk plans (nearest level on the right side of price) and for the 接近支撑 / 接近阻力 / 刚突破 tags; the page falls back to its own levels when missing.

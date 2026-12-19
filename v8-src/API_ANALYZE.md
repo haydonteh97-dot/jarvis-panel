@@ -43,3 +43,7 @@ The panel preview now has a "市场分析" card at the top of each symbol's 行�
 - `snap.sid`: shown under the 行情 heading and in each analysis card footer.
 - `srv.sid` on /api/shot results: shown in the screenshot result footer.
 - `m.key.sup[i].v` / `m.key.res[i].v`: used for 截图分析 risk plans (nearest level on the right side of price) and for the 接近支撑 / 接近阻力 / 刚突破 tags; the page falls back to its own levels when missing.
+
+## Owner-only (for now)
+- Non-owners: `{"ok": false, "code": "owner_only"}`. The page then hides the 市场分析 card completely (no error message).
+- The page also never calls /api/analyze when the snapshot says `role: "member"`, and members keep the old detail page for STALE/DISCONNECTED symbols (no new status card). The list row still shows "—" instead of a price for those symbols, for everyone.

@@ -395,7 +395,7 @@ function homeTab() {
   if (DET8 && mk(DET8) && !dqOk8(mk(DET8))) { CUR = DET8; header(); $("#t-home").innerHTML = back8() + banners() + ana8Card(mk(DET8)); window.scrollTo(0, 0); return; }
   if (DET8 && mk(DET8)) { CUR = DET8; header(); anaTabOld(); window.scrollTo(0, 0); return; }
   DET8 = null;
-  $("#t-home").innerHTML = banners() + '<div class="pg8"><h2>行情</h2><p>点一个品种，看市场分析、K 线、EMA 和关键位。' + (D.sid ? '<br><span class="sid8">快照 ' + esc(D.sid) + (D.gen ? ' · ' + esc(D.gen) : '') + '</span>' : '') + '</p></div>' + mktList6();
+  $("#t-home").innerHTML = banners() + '<div class="pg8"><h2>行情</h2></div>' + mktList6();
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t || !D || !D.mkts) return;

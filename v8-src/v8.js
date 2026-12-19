@@ -829,6 +829,7 @@ function ana8Card(m) {
   const r = loadAna8(m);
   if (!r) return wrap('<div class="ld9"><span class="spn"></span>正在分析 ' + esc(m.sym) + '…</div>');
   if (!r.ok && r.code === "owner_only") return "";
+  if (!r.ok && r.code === "dq") return wrap('<div class="no9">' + i8("alert") + '<p>' + esc(m.sym) + ' 的数据现在不完整，不给分析和价位。数据恢复后再看。</p></div><div class="ft9">A 市场分析，不是信号</div>');
   if (!r.ok) return wrap('<div class="no9">' + i8("alert") + '<p>市场分析暂时用不了，稍后再试。下面的 K 线和关键位不受影响。</p></div>');
   const dz = {BUY: ["偏多", "up"], SELL: ["偏空", "dn"]}[r.dir] || ["不明确", "fl"];
   const lv = a => Array.isArray(a) && a.length ? a.slice(0, 3).map(x => '<span><b>' + f(num(x) ? x : x.v, m.d) + '</b>' + (x && x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span>').join("") : '<span><b>—</b></span>';

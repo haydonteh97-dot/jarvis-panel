@@ -266,7 +266,7 @@ function shotBad8() {
 function shotResult8(url, sym, tf, srv) {
   const raw = url; tf = tf || "H1"; srv = srv || {};
   const m = (sym && mk(sym)) || M(); if (!m || !num(P(m))) { shotBad8(); return; }
-  const sc = SC(m), dir = (srv.dir === "BUY" || srv.dir === "SELL") ? srv.dir : (m.eng && m.eng.side) || (sc >= 50 ? "BUY" : "SELL");
+  const sc = SC(m), pd = srv.plan && srv.plan.dir, dir = (srv.dir === "BUY" || srv.dir === "SELL") ? srv.dir : (pd === "BUY" || pd === "SELL") ? pd : (m.eng && m.eng.side) || (sc >= 50 ? "BUY" : "SELL");
   const id = "sh8" + Date.now();
   SHOT8 = {id, sym: m.sym, k: "m", R: riskPlan8(m, dir), raw, tf}; SHOT8.I = ind8(m, tf, P(m)); SHOT8.A = sm8(m, tf);
   SHOT8.seen = Array.isArray(srv.seen) ? srv.seen.slice(0, 8) : null;
@@ -276,11 +276,11 @@ function shotResult8(url, sym, tf, srv) {
   const h = '<div class="sx8" id="' + id + '">' +
     '<div class="sh8"><span class="av8">' + MARK + '</span><div class="t8"><b>AI CORE 看图</b><small>' + esc(m.sym) + ' · ' + tfName8(tf) + ' · 从截图认出</small></div><span class="dr8 ' + (dir === "BUY" ? "up" : "dn") + '">' + (dir === "BUY" ? "偏多" : "偏空") + '</span></div>' +
     (LIVE8 ? (shown ? '' : '<div class="dmo8">你的图在这里显示不了（可能是 HEIC 格式），价位看下面的表。</div>') : '<div class="dmo8 big"><b>演示结果</b>看图的部分还没接上，这份结果不是读你的图得出的，是用 ' + esc(m.sym) + ' 的数据示范效果。' + (shown ? '' : '你的照片在这里显示不了（可能是 HEIC 格式），下面先用示例图表。') + '</div>') +
-    '<div class="id8 ' + (dir === "BUY" ? "up" : "dn") + '"><b>' + (dir === "BUY" ? "思路：偏多，等回踩做多" : "思路：偏空，等反弹做空") + '</b><p>' + (srv.why ? esc(srv.why) + " " : "") + (verdict8(m, R, SHOT8.A, SHOT8.I) || intro) + '</p></div>' +
+    '<div class="id8 ' + (dir === "BUY" ? "up" : "dn") + '"><b>' + (dir === "BUY" ? "思路：偏多，等回踩做多" : "思路：偏空，等反弹做空") + '</b><p>' + (txt8(srv.think) ? esc(txt8(srv.think)) : (srv.why ? esc(srv.why) + " " : "") + (verdict8(m, R, SHOT8.A, SHOT8.I) || intro)) + '</p></div>' +
     (url ? '<div class="im8 g-lv g-ema"><img src="' + url + '" alt="你发的截图，上面画好支撑、阻力、进场区、TP1 和止损"><div class="ov8">' + shotLines8(R, "m") + '</div></div>' : '') +
     '<div class="rk8" role="group" aria-label="风险选择">' + ["l", "m", "h"].map(k => '<button data-rk8="' + k + '" class="' + k + (k === "m" ? " on" : "") + '"><b>' + R[k].lbl + '</b><small>' + (R[k].zone ? f(R[k].zone[0], R.d) + "–" + f(R[k].zone[1], R.d) : f(R[k].entry, R.d)) + '</small></button>').join("") + '</div>' +
     '<p class="rh8">' + R.m.how + '</p><div class="ld8">' + ladder8(R, "m") + '</div>' +
-    scen8(m, R) + detail8(m, R, SHOT8.A, SHOT8.I) +
+    scen8(m, R) + detail8(m, R, SHOT8.A, SHOT8.I, srv.detail) +
     '<div class="un8">' + i8("alert") + '<p><b>看不准的地方：</b>截图没有成交量，也看不出是不是最新的行情。用前先看实时价格。</p></div>' +
     '<div class="ch8"><button data-act8="alert">' + i8("bell") + '到进场区提醒我</button><button data-go="sig">' + i8("sig") + '看 ENGINE 交易思路</button></div>' +
     '<div class="ft8">截图分析只做参考，不构成投资建议。RR 都是 1:1.5，只看 TP1。</div></div>';
@@ -576,7 +576,7 @@ function hl8(v, cls, lbl, y, d) { if (!num(v)) return ""; const yy = y(v); if (y
 
 function sec8(title, verdict, body, open) { return '<details class="dt8"' + (open ? " open" : "") + '><summary><b>' + title + '</b><span>' + verdict + '</span>' + '<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dtb8">' + body + '</div></details>'; }
 function kv8(k, v, cls) { return '<div class="kv8"><span>' + k + '</span><b class="' + (cls || "") + '">' + v + '</b></div>'; }
-function detail8(m, R, A, I) {
+function detail8(m, R, A, I, SD) {
   const d = m.d, pt = x => pts6(m.sym, d, Math.abs(x)), z = q => q ? f(q.lo, d) + " – " + f(q.hi, d) : "没找到", tN = {up: "上升结构", dn: "下降结构", rg: "区间震荡"};
   if (!A) return '<div class="dg8"><p>K 线不够，做不了详细分析。</p></div>';
   const seq = A.sh.slice(-2).map(s => s.lb).concat(A.sl.slice(-2).map(s => s.lb)).join(" · ");
@@ -603,11 +603,12 @@ function detail8(m, R, A, I) {
   const nw = A.news.length ? A.news.map(e => kv8(esc(when(e.ts)), esc(e.c + " " + e.title), "amb")).join("") : kv8("重要新闻", closed8(nowS()) ? "周末休市，下周日历周日更新" : "72 小时内没有高影响数据");
   const bg = '<div class="dg8"><b>多周期方向</b>' + mtf + '</div><div class="dg8"><b>交易时段（马来西亚时间）</b>' + ses + '</div><div class="dg8"><b>接下来的重要新闻</b>' + nw + '</div>';
   const up = A.mtf.filter(x => x[1] === "u").length, dn = A.mtf.filter(x => x[1] === "d").length;
+  const sv = k => srvSec8(SD, k), seenB = LIVE8 ? '<div class="dg8"><b>图上读到的</b>' + seen8() + '</div>' : "";
   return '<div class="an8"><div class="ah8">详细分析</div>' +
-    sec8("价格行为", tN[A.trend] + (A.brk ? " · " + A.brk.kind + (A.brk.dir === "up" ? " 向上" : " 向下") : ""), pa) +
-    sec8("SMC / ICT", (A.obU || A.obD ? "有订单块" : "没有订单块") + " · " + (A.fu || A.fd ? "有未补 FVG" : "没有未补 FVG"), smc) +
-    sec8("指标", "EMA 20 / 50 / 100 / 150 · RSI " + (I && num(I.rsi) ? Math.round(I.rsi) : "—") + " · ADX " + (I && num(I.adx) ? Math.round(I.adx) : "—"), ind) +
-    sec8("背景", "多周期 " + up + " 上 " + dn + " 下 · " + (A.news.length ? A.news.length + " 个大消息" : "没有大消息"), bg) + '</div>';
+    sec8("价格行为", tN[A.trend] + (A.brk ? " · " + A.brk.kind + (A.brk.dir === "up" ? " 向上" : " 向下") : ""), sv("价格行为") || pa) +
+    sec8("SMC / ICT", (A.obU || A.obD ? "有订单块" : "没有订单块") + " · " + (A.fu || A.fd ? "有未补 FVG" : "没有未补 FVG"), sv("SMC/ICT") || smc) +
+    sec8("指标", "EMA 20 / 50 / 100 / 150 · RSI " + (I && num(I.rsi) ? Math.round(I.rsi) : "—") + " · ADX " + (I && num(I.adx) ? Math.round(I.adx) : "—"), sv("指标") ? seenB + sv("指标") : ind) +
+    sec8("背景", "多周期 " + up + " 上 " + dn + " 下 · " + (A.news.length ? A.news.length + " 个大消息" : "没有大消息"), sv("背景") || bg) + '</div>';
 }
 function verdict8(m, R, A, I) {
   if (!A) return "";
@@ -701,4 +702,13 @@ function tpPart6(m, p) {
   const h = tpPart6Old(m, p);
   if (!sigsOf(m.sym).find(x => x.oc === "OPEN")) return h;
   return h.replace(/<\/div>$/, '<div class="edu8s" style="margin-top:8px">' + EDU8_T + ' · ' + EDU8_L + '</div></div>');
+}
+
+/* server step 2 (Dec 19 "改成这样"): think + detail paragraphs written from real MT5 data; absent when step 2 fails */
+function txt8(v) { if (Array.isArray(v)) v = v.filter(x => typeof x === "string").join("\n"); return typeof v === "string" ? v.trim() : ""; }
+function srvSec8(SD, k) {
+  if (!SD || typeof SD !== "object") return "";
+  const alt = {"SMC/ICT": ["SMC/ICT", "SMC / ICT", "SMC", "smc"], "价格行为": ["价格行为", "price"], "指标": ["指标", "ind"], "背景": ["背景", "ctx"]}[k] || [k];
+  let t = ""; for (const a of alt) { t = txt8(SD[a]); if (t) break; }
+  return t ? t.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => '<p class="p8 sd8">' + esc(x) + '</p>').join("") : "";
 }

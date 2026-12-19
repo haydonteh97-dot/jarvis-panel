@@ -271,6 +271,7 @@ function shotResult8(url, sym, tf, srv) {
   SHOT8 = {id, sym: m.sym, k: "m", R: riskPlan8(m, dir), raw, tf}; SHOT8.I = ind8(m, tf, P(m)); SHOT8.A = sm8(m, tf);
   SHOT8.seen = Array.isArray(srv.seen) ? srv.seen.slice(0, 8) : null;
   if (srv.plan) planFromSrv8(SHOT8.R, srv.plan);
+  if (!LIVE8 && !srv.think && SHOT8.A) srv = Object.assign({}, srv, demoSrv8(m, SHOT8.R, SHOT8.A, SHOT8.I, tf));
   const R = SHOT8.R, shown = !!url; if (!url && !LIVE8) url = sampleShot8();
   const intro = (dir === "BUY" ? "趋势偏多，价格在 " + f(R.sup, R.d) + " 支撑上方。可以等价格回到进场区再考虑做多。" : "趋势偏空，价格在 " + f(R.res, R.d) + " 阻力下方。可以等价格反弹到进场区再考虑做空。");
   const h = '<div class="sx8" id="' + id + '">' +
@@ -711,4 +712,43 @@ function srvSec8(SD, k) {
   const alt = {"SMC/ICT": ["SMC/ICT", "SMC / ICT", "SMC", "smc"], "价格行为": ["价格行为", "price"], "指标": ["指标", "ind"], "背景": ["背景", "ctx"]}[k] || [k];
   let t = ""; for (const a of alt) { t = txt8(SD[a]); if (t) break; }
   return t ? t.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => '<p class="p8 sd8">' + esc(x) + '</p>').join("") : "";
+}
+
+/* preview only: a sample of what the server's step 2 sends (think + detail), written from the demo numbers */
+function demoSrv8(m, R, A, I, tf) {
+  const d = R.d, F = v => f(v, d), Z = q => q ? F(q.lo) + " – " + F(q.hi) : null, buy = R.dir === "BUY", X = R.m;
+  const tN = {up: "上升结构", dn: "下降结构", rg: "区间震荡"}, nm = esc(m.sym) + " " + tfName8(tf);
+  const brk = A.brk ? (A.brk.kind === "BOS" ? "确认了 BOS " : "出现了 CHoCH ") + (A.brk.dir === "up" ? "向上" : "向下") : "";
+  const think = nm + " 现在是" + tN[A.trend] + (brk && A.brkAgo <= 20 ? "，" + A.brkAgo + " 根 K 线前刚" + brk : "") + "，" + (buy ? "买方占上风" : "卖方占上风") + "。" +
+    "比较稳的做法是等价格" + (buy ? "回到" : "反弹到") + " " + F(X.zone[0]) + " – " + F(X.zone[1]) + " 再进，止损放在 " + F(X.stop) + "，TP1 看 " + F(X.tp) + "。" +
+    "如果" + (buy ? "跌破 " + F(R.sup) : "站上 " + F(R.res)) + "，这个思路就不成立，先观望。";
+  const seq = A.sh.slice(-2).map(x => x.lb).concat(A.sl.slice(-2).map(x => x.lb)).join("、");
+  const P0 = num(A.p) ? A.p : R.p, wh = v => (v >= P0 ? "上方 " : "下方 "), whq = q => (q.lo >= P0 ? "上方 " : q.hi <= P0 ? "下方 " : "现价附近 ");
+  const pa = [
+    "最近的高低点是 " + (seq || "—") + "，属于" + tN[A.trend] + "。" + (brk ? "价格在 " + F(A.brk.v) + " " + brk + "，" + (A.brk.kind === "BOS" ? "说明原来的方向还在延续。" : "说明方向可能要转。") : "最近没有明显突破，先看区间两边。"),
+    [Z(A.resZ) ? "阻力区在 " + Z(A.resZ) : "", Z(A.supZ) ? "支撑区在 " + Z(A.supZ) : ""].filter(Boolean).join("，") + (A.resZ || A.supZ ? "。" : "") + (A.candle ? "最近出现" + A.candle.t + "，" + (A.candle.u ? "偏向买方。" : "偏向卖方。") : "最近几根 K 线没有明显形态。")
+  ].join("\n");
+  const smc = [
+    (A.obU ? whq(A.obU) + Z(A.obU) + " 有看涨订单块，价格到这里容易有买盘。" : "") + (A.obD ? whq(A.obD) + Z(A.obD) + " 有看跌订单块，价格到这里容易有卖压。" : "") + (!A.obU && !A.obD ? "附近没有明显的订单块。" : ""),
+    (A.fu ? "还有一个向上 FVG " + Z(A.fu) + " 没补。" : A.fd ? "还有一个向下 FVG " + Z(A.fd) + " 没补。" : "附近的 FVG 都已经补完。") +
+    (A.eqh ? wh(A.eqh.v) + F(A.eqh.v) + " 是等高点，那里堆着止损单，价格可能先去扫一下。" : A.liqUp ? "上方最近的流动性在 " + F(A.liqUp.v) + "。" : "") +
+    (A.eql ? wh(A.eql.v) + F(A.eql.v) + " 是等低点，也要留意被扫。" : "")
+  ].join("\n");
+  let ind = "K 线不够，指标算不准。";
+  if (I) {
+    const e = I.ema.map(x => x.v), bull = e[0] > e[1] && e[1] > e[2] && e[2] > e[3], bear = e[0] < e[1] && e[1] < e[2] && e[2] < e[3];
+    ind = [
+      "EMA 20 / 50 / 100 / 150 " + (bull ? "是多头排列，" : bear ? "是空头排列，" : "交叉在一起，方向不算清楚，") + "价格在 EMA 20（" + F(e[0]) + "）" + (I.p >= e[0] ? "上方" : "下方") + "。",
+      (num(I.rsi) ? "RSI " + Math.round(I.rsi) + (I.rsi >= 70 ? "，偏热，追" + (buy ? "多" : "空") + "要小心。" : I.rsi <= 30 ? "，偏冷。" : "，还没到超买超卖。") : "") +
+      (num(I.hist) ? "MACD 柱子" + (I.hist >= 0 ? "在零上" : "在零下") + (num(I.hist1) ? (Math.abs(I.hist) >= Math.abs(I.hist1) ? "、在放大" : "、在缩小") : "") + "。" : "") +
+      (num(I.adx) ? "ADX " + Math.round(I.adx) + (I.adx >= 25 ? "，趋势够强。" : I.adx >= 20 ? "，趋势一般。" : "，趋势偏弱，容易来回扫。") : "") +
+      (num(I.atr) ? "ATR 大约 " + pts6(m.sym, d, I.atr) + " 点，止损就是按它算的。" : "")
+    ].join("\n");
+  }
+  const up = A.mtf.filter(x => x[1] === "u").length, dn = A.mtf.filter(x => x[1] === "d").length;
+  const bg = [
+    "多周期看，" + A.mtf.map(([t, v]) => t + " " + (v === "u" ? "向上" : v === "d" ? "向下" : "横走")).join("、") + "，" + (up > dn ? "大方向偏多。" : dn > up ? "大方向偏空。" : "方向不一致，仓位要轻。"),
+    A.news.length ? "接下来要留意 " + esc(when(A.news[0].ts)) + " 的 " + esc(A.news[0].c + " " + A.news[0].title) + "，公布前后波动会变大，最好避开那段时间进场。" : (closed8(nowS()) ? "现在周末休市，周一开盘前不用急。" : "72 小时内没有高影响数据，消息面比较安静。")
+  ].join("\n");
+  return {think, detail: {"价格行为": pa, "SMC/ICT": smc, "指标": ind, "背景": bg}};
 }

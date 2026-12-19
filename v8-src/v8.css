@@ -260,3 +260,8 @@ body.ai .grp,body.ai .syms,body.ana8 .grp,body.ana8 .syms{display:none}
 .ft9 .sid8{margin:0}
 .no9{display:flex;gap:8px;align-items:flex-start;padding:6px 0}.no9 p{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)}
 .ld9{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px;color:var(--mut)}
+.tf9{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:10px 0;border-top:1px solid var(--ln)}
+.tf9 span{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:8px;padding:6px 0;background:var(--p2);min-width:0}
+.tf9 small{font-size:10px;color:var(--mut);letter-spacing:.2px}.tf9 i{font-style:normal;font-size:12px;font-weight:600;white-space:nowrap}
+.tf9 .u{color:var(--up)}.tf9 .d{color:var(--dn)}.tf9 .n{color:var(--amb)}
+@media (max-width:360px){.tf9 i{font-size:11px}.tf9 small{font-size:9px}}

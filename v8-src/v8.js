@@ -782,8 +782,8 @@ function demoJfi8(mkts, now) {
 function demoAna8(m) {
   const A = sm8(m, "H1"), I = ind8(m, "H1", P(m)), d = m.d, F = v => f(v, d);
   const nm = {u: "多", d: "空", n: "震荡"}, mt = {}; (A ? A.mtf : []).forEach(([t, v]) => mt[t] = v);
-  const tfs = ["M15", "H1", "H4"].filter(t => mt[t]), why = tfs.map(t => t + " " + nm[mt[t]]).join("、");
-  const h1 = mt.H1, h4 = mt.H4, dir = h1 === "u" && h4 !== "d" ? "BUY" : h1 === "d" && h4 !== "u" ? "SELL" : "NONE";
+  const tf9 = demoTfs8(m), why = ["M5", "H1", "H4"].map(t => t + " " + tf9[t]).join("、");
+  const h1 = tf9.H1, h4 = tf9.H4, dir = h1 === "多" && h4 !== "空" ? "BUY" : h1 === "空" && h4 !== "多" ? "SELL" : "NONE";
   const ks = m.key.sup || [], kr = m.key.res || [], s1 = ks[0], r1 = kr[0], s2 = ks[1], r2 = kr[1];
   let tech = "K 线不够。", reg = "看不出。";
   if (I) {
@@ -802,7 +802,9 @@ function demoAna8(m) {
   const nx = A && A.news.length ? esc(when(A.news[0].ts)) + " 有 " + esc(A.news[0].c + " " + A.news[0].title) + "，前后波动会放大。" : "";
   const risk = (m.dq === "MARKET_CLOSED" ? "休市中，开盘可能跳空，收盘价位到时要重看。" : "") + nx + (m.cls === "crypto" ? "周末流动性薄，容易急拉急跌。" : "") || "暂时没有特别风险，照常控制仓位。";
   const concl = dir === "BUY" ? "偏多，但不追高，等回踩支撑再看。" : dir === "SELL" ? "偏空，但不追空，等反弹到阻力再看。" : "方向不明确，先观望。";
-  return {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, dir_why: why, tech, regime: reg,
+  const big = ["D1", "W1"].map(t => t + " " + tf9[t]), small = ["M1", "M15"].map(t => t + " " + tf9[t]);
+  const ref = tf9.H1, opp = {多: "空", 空: "多"}[ref], agree = a => a.every(x => x.endsWith(ref)) ? "一致" : opp && a.every(x => x.endsWith(opp)) ? "相反" : "不一致";
+  return {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, tfs: tf9, dir_why: why + "（大周期 " + big.join("、") + "：" + agree(big) + "；小周期 " + small.join("、") + "：" + agree(small) + "）", tech, regime: reg,
     sup: ks.map(x => ({v: x.v, why: x.why})), res: kr.map(x => ({v: x.v, why: x.why})), base, alt, invalid: inv, risk, concl, sig: "A 市场分析，不是信号"};
 }
 const AN8 = {};
@@ -836,9 +838,29 @@ function ana8Card(m) {
   const row = (k, v) => v ? '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>' : "";
   let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的，开盘后要重看</div>' : "") +
     '<div class="top9"><div><small>' + esc(r.sym || m.sym) + (m.zh ? " · " + esc(m.zh) : "") + '</small><b class="' + dz[1] + '">' + dz[0] + '</b></div>' + (r.dir_why ? '<p>' + esc(r.dir_why) + '</p>' : '') + '</div>' +
-    '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
+    tfRow9(r.tfs) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
     row("技术面", r.tech) + row("市场状态", r.regime) + row("Base Case", r.base) + row("Alternative Case", r.alt) + row("失效条件", r.invalid) + row("风险", r.risk) +
     '<div class="cc9"><span>结论</span><p>' + esc(r.concl || "—") + '</p></div>' +
     '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span>' + sidTx8(r.sid || D.sid) + '</div>';
   return wrap(h);
+}
+
+/* 9 timeframes row (owner-only tfs from /api/analyze); hidden when missing */
+const TF9 = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN"];
+function tfRow9(t) {
+  if (!t) return "";
+  const map = {};
+  if (Array.isArray(t)) t.forEach(x => { if (Array.isArray(x)) map[x[0]] = x[1]; else if (x && x.tf) map[x.tf] = x.s || x.state || x.v; });
+  else if (typeof t === "object") Object.assign(map, t);
+  const cells = TF9.filter(k => map[k] != null); if (!cells.length) return "";
+  const cl = v => { v = String(v); return /多|up|bull/i.test(v) ? "u" : /空|dn|down|bear/i.test(v) ? "d" : "n"; };
+  const nm = v => { v = String(v); return /^(up|bull)/i.test(v) ? "多" : /^(dn|down|bear)/i.test(v) ? "空" : /^(flat|range|n)$/i.test(v) ? "震荡" : v; };
+  return '<div class="tf9" role="list" aria-label="各周期方向">' + cells.map(k => '<span role="listitem"><small>' + k + '</small><i class="' + cl(map[k]) + '">' + esc(nm(map[k])) + '</i></span>').join("") + '</div>';
+}
+function demoTfs8(m) {   /* preview only: EMA 20/50 per timeframe; M1/M30/W1/MN borrowed from the nearest one we have */
+  const st = tf => { const B = m.bars && m.bars[tf]; if (!B || B.length < 60) return null; const c = B.map(b => b[4]), a = ema(c, 20), b = ema(c, 50), n = c.length - 1, gap = Math.abs(a[n] - b[n]) / (c[n] || 1);
+    return gap < 0.0004 ? "震荡" : a[n] > b[n] ? "多" : "空"; };
+  const o = {M5: st("M5"), M15: st("M15"), H1: st("H1"), H4: st("H4"), D1: st("D1")};
+  o.M1 = o.M5; o.M30 = o.M15 === o.H1 ? o.H1 : "震荡"; o.W1 = o.D1; o.MN = o.D1 === "多" ? "多" : "震荡";
+  const r = {}; TF9.forEach(k => r[k] = o[k] || "震荡"); return r;
 }

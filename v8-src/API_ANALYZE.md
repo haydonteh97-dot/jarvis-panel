@@ -47,3 +47,6 @@ The panel preview now has a "市场分析" card at the top of each symbol's 行�
 ## Owner-only (for now)
 - Non-owners: `{"ok": false, "code": "owner_only"}`. The page then hides the 市场分析 card completely (no error message).
 - The page also never calls /api/analyze when the snapshot says `role: "member"`, and members keep the old detail page for STALE/DISCONNECTED symbols (no new status card). The list row still shows "—" instead of a price for those symbols, for everyone.
+
+## tfs (added Dec 19, owner only)
+`"tfs": {"M1": "多", "M5": "多", "M15": "多", "M30": "多", "H1": "多", "H4": "震荡", "D1": "空", "W1": "空", "MN": "震荡"}` shown as one row of 9 cells under the direction. Also accepted: `[["M1","多"], ...]` or `[{"tf":"M1","s":"多"}, ...]`. Missing or empty: the row is hidden.

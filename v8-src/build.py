@@ -12,6 +12,10 @@ def rep(old, new, cnt=1):
 rep("function homeTab() {", "function homeTabOld() {")
 rep("function anaTab() {", "function anaTabOld() {")
 rep("function aiTab() {", "function aiTabOld() {")
+rep("function sigTab() {", "function sigTabOld() {")
+rep("function sigBox(s) {", "function sigBoxOld(s) {")
+rep("function ideaCard6(s) {", "function ideaCard6Old(s) {")
+rep("function tpPart6(m, p) {", "function tpPart6Old(m, p) {")
 rep("</head>", "<style>\n" + css + "</style>\n</head>")
 # + button before the mic
 rep('<button type="button" class="mic" id="mic"', '<button type="button" class="mic pls8" id="pls8" aria-label="加到对话里"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>\n <button type="button" class="mic" id="mic"')

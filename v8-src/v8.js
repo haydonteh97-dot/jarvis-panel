@@ -674,3 +674,31 @@ function seen8() {
   if (!LIVE8) return '<div class="seen8"><span>蓝色均线</span><span>K 线</span><span>价格轴</span></div><p class="dm8s">演示：正式版会列出你截图上真的画了的指标，比如你自己加的 EMA、布林带、成交量。</p>';
   return SHOT8 && SHOT8.seen && SHOT8.seen.length ? '<div class="seen8">' + SHOT8.seen.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' : '<p class="dm8s">截图上没看到别的指标。</p>';
 }
+
+/* ---------- 教育 / 模拟信号 label (boss Dec 19: ENGINE has no proven edge yet) ---------- */
+var EDU8_T = "教育 / 模拟信号", EDU8_L = "尚未通过回测验证，仅供学习参考，不是交易建议";
+function edu8Box() {
+  return '<div class="edu8" role="note"><span class="edu8b">' + EDU8_T + '</span><span class="edu8l">' + EDU8_L + '</span></div>';
+}
+function sigTab() {
+  sigTabOld();
+  const el = document.getElementById("t-sig"); if (!el) return;
+  const card = el.querySelector(".card");
+  if (card) card.insertAdjacentHTML("beforebegin", edu8Box()); else el.insertAdjacentHTML("afterbegin", edu8Box());
+}
+function sigBox(s) {
+  const h = sigBoxOld(s); if (!h) return h;
+  return h.replace('<div class="nums">', '<div class="edu8s">' + EDU8_T + '</div><div class="nums">');
+}
+function ideaCard6(s) {
+  const h = ideaCard6Old(s);
+  const band = '<div style="margin:12px 16px 0;padding:9px 11px;border-radius:10px;background:#F1E8D8;border:1px solid #E0CFAF;font-size:12px;line-height:1.5;color:#5A4A36">' +
+    '<b style="color:#8A5A10;font-weight:700">' + EDU8_T + '</b><br>' + EDU8_L + '</div>';
+  const bar = '<div style="height:5px;background:linear-gradient(90deg,#E08A1E,#D6A640)"></div>';
+  return h.indexOf(bar) >= 0 ? h.replace(bar, bar + band) : band + h;
+}
+function tpPart6(m, p) {
+  const h = tpPart6Old(m, p);
+  if (!sigsOf(m.sym).find(x => x.oc === "OPEN")) return h;
+  return h.replace(/<\/div>$/, '<div class="edu8s" style="margin-top:8px">' + EDU8_T + ' · ' + EDU8_L + '</div></div>');
+}

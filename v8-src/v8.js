@@ -761,7 +761,7 @@ function demoSrv8(m, R, A, I, tf) {
 const DQ8 = {LIVE: "实时", MARKET_CLOSED: "休市", STALE: "数据过期", DISCONNECTED: "数据断线", DATA_GAP: "数据缺口", UNKNOWN: "数据状态不明"};
 function dqName8(q) { return DQ8[q] || String(q || ""); }
 function dqOk8(m) { return !m.dq || m.dq === "LIVE" || m.dq === "MARKET_CLOSED"; }
-function sidTx8(sid) { return sid ? '<span class="sid8">快照 ' + esc(sid) + '</span>' : ""; }
+function sidTx8(sid) { return ""; }   /* boss Dec 19: keep sid in the data, never show it */
 function keyArr8(m, side) { const a = m.key && Array.isArray(m.key[side]) ? m.key[side] : []; return a.map(x => num(x) ? x : x && x.v).filter(num); }
 function keyRows8(m) { return keyArr8(m, "sup").concat(keyArr8(m, "res")); }
 function keyLv8(m, side, p) {   /* nearest server level on the right side of price */

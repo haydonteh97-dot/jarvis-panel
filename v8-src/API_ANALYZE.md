@@ -82,3 +82,7 @@ Shown under 信心度 in the 市场分析 card. Every part is optional; a missin
 ## headline (optional, Dec 20 polish)
 `"headline": "偏多，等回踩 4310 附近再看，FOMC 纪要公布前小心。"` — one sentence shown big at the top of the card ("AI CORE 结论"). If missing, the page writes it from `dir`, the nearest `sup`/`res` and the nearest high-impact `fund.cal` event in the next 4 days.
 Card order now: 结论 (sentence + 技术面 / 基本面 / 信心度 + clash line) > 关键支撑 / 关键阻力 + 失效条件 > 依据 (9 timeframes + confidence reasons) > 基本面 (nearest high-impact event shown; 其他数据 / 新闻 / 央行和利率 / 关联市场 folded with one-line summaries) > 分析细节 (技术面, 市场状态, Base, Alternative, 风险; folded).
+
+## pa: 价格行为 (Dec 20, owner only)
+Block 6 of the 市场分析 card, after 分析细节. `"pa": {"sum": "2–3 句思路", "lines": ["…"], "avoid": ["区间中段"], "cycle": {...}, "ai": {...}, "setup": {...}, "count": {...}, "levels": [...], "mm": [...], "trig": {...}, "invalid": ...}` or `null`.
+The page shows `sum` with the label "教育参考，不是交易建议" and folds `avoid` + `lines` under 详细分析. Missing or null: the block is hidden. All prices come from MT5 closed bars (jarvis_bot/pa.py); the 信心度 rules above are unchanged. Analysis only, never a signal.

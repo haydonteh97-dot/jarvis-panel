@@ -862,6 +862,10 @@ function ana8Card(m) {
   h += fundSecs9(m, r, F, hiEv);
   const det = [["技术面", r.tech], ["市场状态", r.regime], ["Base Case", r.base], ["Alternative Case", r.alt], ["风险", r.risk]].filter(x => x[1]);
   if (det.length) h += fold9("分析细节", r.base ? "Base：" + r.base : det[0][1], det.map(([k, v]) => '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>').join(""));
+  /* 6) 价格行为 (owner only, VPS pa): 2–3 sentences shown, details folded; analysis only, no signal */
+  const P = r.pa, pl = P && Array.isArray(P.lines) ? P.lines : [], pv = P && Array.isArray(P.avoid) ? P.avoid : [];
+  if (P && P.sum) h += '<div class="bs9 pa9"><div class="bh9"><b>价格行为</b><span class="cl2">教育参考，不是交易建议</span></div><p class="fs9">' + esc(P.sum) + '</p>' +
+    (pl.length || pv.length ? fold9("详细分析", pv.length ? "不做：" + pv.join("、") : pl[0], (pv.length ? '<div class="r9"><span>不做</span><p>' + esc(pv.join("；")) + '</p></div>' : '') + pl.map(x => '<div class="r9"><span>·</span><p>' + esc(x) + '</p></div>').join("")) : '') + '</div>';
   h += '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span></div>';
   return wrap(h);
 }

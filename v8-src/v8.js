@@ -830,22 +830,75 @@ function ana8Card(m) {
   const wrap = x => '<div class="card an9" id="an9-' + esc(m.sym) + '">' + head + x + '</div>';
   if (!dqOk8(m)) return wrap('<div class="no9">' + i8("alert") + '<p>' + esc(m.sym) + ' 现在' + esc(dqName8(dq)) + '，不给分析和价位。数据恢复后会自动更新。</p></div><div class="ft9">A 市场分析，不是信号</div>');
   const r = loadAna8(m);
-  if (!r) return wrap('<div class="ld9"><span class="spn"></span>正在分析 ' + esc(m.sym) + '…</div>');
+  if (!r) return wrap('<div class="ld9" role="status"><span class="spn"></span>正在分析 ' + esc(m.sym) + '…</div><div class="sk9"><i></i><i></i><i></i></div>');
   if (!r.ok && r.code === "owner_only") return "";
   if (!r.ok && r.code === "dq") return wrap('<div class="no9">' + i8("alert") + '<p>' + esc(m.sym) + ' 的数据现在不完整，不给分析和价位。数据恢复后再看。</p></div><div class="ft9">A 市场分析，不是信号</div>');
   if (!r.ok) return wrap('<div class="no9">' + i8("alert") + '<p>市场分析暂时用不了，稍后再试。下面的 K 线和关键位不受影响。</p></div>');
+  const d = m.d, F = fundData9(m, r), C = (r.tfs || r.conf) ? conf9(m, r) : null;
   const dz = {BUY: ["偏多", "up"], SELL: ["偏空", "dn"]}[r.dir] || ["不明确", "fl"];
-  const lv = a => Array.isArray(a) && a.length ? a.slice(0, 3).map(x => '<span><b>' + f(num(x) ? x : x.v, m.d) + '</b>' + (x && x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span>').join("") : '<span><b>—</b></span>';
-  const row = (k, v) => v ? '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>' : "";
-  let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的，开盘后要重看</div>' : "") +
-    '<div class="top9"><div><small>' + esc(r.sym || m.sym) + (m.zh ? " · " + esc(m.zh) : "") + '</small><b class="' + dz[1] + '">' + dz[0] + '</b></div>' + (r.dir_why ? '<p>' + esc(r.dir_why) + '</p>' : '') + '</div>' +
-    tfRow9(r.tfs) + confRow9(m, r) + fundRow9(m, r) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
-    row("技术面", r.tech) + row("市场状态", r.regime) + row("Base Case", r.base) + row("Alternative Case", r.alt) + row("失效条件", r.invalid) + row("风险", r.risk) +
-    '<div class="cc9"><span>结论</span><p>' + esc(r.concl || "—") + '</p></div>' +
-    '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span>' + sidTx8(r.sid || D.sid) + '</div>';
+  const fb = F.sum && F.sum.bias != null ? bias9(F.sum.bias) : null;
+  const clash = fb && dz[1] !== "fl" && fb[1] !== "fl" && fb[1] !== dz[1];
+  const v1 = a => (Array.isArray(a) ? a : []).map(x => num(x) ? x : x && x.v).filter(num);
+  const s1 = v1(r.sup)[0], r1 = v1(r.res)[0];
+  const hiEv = (F.cal || []).filter(e => /high/.test(e.imp || "") && e.ts > nowS()).sort((a, b) => a.ts - b.ts)[0];
+  /* 1) AI CORE 结论: one sentence first */
+  const head1 = r.headline ? String(r.headline) :
+    dz[0] + "，" + (r.dir === "BUY" ? (num(s1) ? "等回踩 " + f(s1, d) + " 附近再看" : "等回踩再看，不追高") : r.dir === "SELL" ? (num(r1) ? "等反弹到 " + f(r1, d) + " 附近再看" : "等反弹再看，不追空") : (num(s1) && num(r1) ? "先观望，等站上 " + f(r1, d) + " 或跌破 " + f(s1, d) : "先观望")) +
+    (hiEv && hiEv.ts - nowS() < 4 * 86400 ? "，" + (t => (/东京|欧元区|英国|美国|日本|澳洲|加拿大|瑞士|新西兰|美联储|央行/.test(t) ? "" : ({USD: "美国", EUR: "欧元区", GBP: "英国", JPY: "日本", AUD: "澳洲", CAD: "加拿大", CHF: "瑞士", NZD: "新西兰"}[hiEv.c] || "") + " ") + t)(calZh8(hiEv.title || "")) + " 公布前小心" : "") + "。";
+  const chip = (k, v, cl) => '<span><small>' + k + '</small><b class="' + cl + '">' + v + '</b></span>';
+  let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的</div>' : "") +
+    '<div class="vd9"><div class="vh9"><small>AI CORE 结论 · ' + esc(r.sym || m.sym) + (m.zh ? " " + esc(m.zh) : "") + '</small>' + ((F.sample || (r.hit && r.hit.sample)) && DEMO8 ? '<i class="smp9">示例</i>' : '') + '</div>' +
+    '<p class="vt9">' + esc(head1) + '</p>' +
+    '<div class="sm9">' + chip("技术面", dz[0], dz[1]) + chip("基本面", fb ? fb[0] : "暂无", fb ? fb[1] : "fl") + chip("信心度", C ? C.lvl : "暂无", C ? (C.lvl === "高" ? "up" : C.lvl === "中" ? "amb" : "fl") : "fl") + '</div>' +
+    (clash ? '<p class="cx9">' + i8("alert") + '技术面' + dz[0] + '，基本面' + fb[0] + '，两边相反，仓位要轻。</p>' : '') + '</div>';
+  /* 2) key levels + invalidation */
+  const lvl = (a, cl) => { const xs = (Array.isArray(a) ? a : []).slice(0, 3); return xs.length ? xs.map((x, i) => '<span class="' + (i ? "s2" : "") + '"><b class="' + cl + '">' + f(num(x) ? x : x.v, d) + '</b>' + (x && x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span>').join("") : '<span><b>暂无数据</b></span>'; };
+  h += '<div class="lv9"><div><em>关键支撑</em>' + lvl(r.sup, "up") + '</div><div><em>关键阻力</em>' + lvl(r.res, "dn") + '</div></div>' +
+    (r.invalid ? '<div class="iv9"><span>失效条件</span><p>' + esc(r.invalid) + '</p></div>' : '');
+  /* 3) timeframes + why */
+  h += '<div class="bs9"><div class="bh9"><b>依据</b>' + (r.dir_why ? '<span class="cl2">' + esc(String(r.dir_why).replace(/（.*$/, "")) + '</span>' : '') + '</div>' + tfRow9(r.tfs) +
+    (C && C.why.length ? '<ul class="cw9">' + C.why.map(([t, g]) => '<li class="' + (g > 0 ? "g" : g < 0 ? "b" : "m") + '">' + esc(t) + '</li>').join("") + '</ul>' : '') + '</div>';
+  /* 4) fundamentals + analysis text, folded with one-line summaries */
+  h += fundSecs9(m, r, F, hiEv);
+  const det = [["技术面", r.tech], ["市场状态", r.regime], ["Base Case", r.base], ["Alternative Case", r.alt], ["风险", r.risk]].filter(x => x[1]);
+  if (det.length) h += fold9("分析细节", r.base ? "Base：" + r.base : det[0][1], det.map(([k, v]) => '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>').join(""));
+  h += '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span></div>';
   return wrap(h);
 }
-
+function fold9(t, sub, body, open) {
+  return '<details class="fx9"' + (open ? " open" : "") + '><summary><b>' + t + '</b><span>' + esc(sub || "") + '</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div>' + body + '</div></details>';
+}
+function evRow9(e) {
+  return '<div class="ev9' + (/high/.test(e.imp || "") ? " hi" : "") + '"><div><b>' + esc((e.c ? e.c + " " : "") + calZh8(e.title || "")) + '</b><small>' + esc(when(e.ts)) + ' · ' + esc(left9(e.ts)) + '</small></div><span>预期 <b>' + esc(e.f || "—") + '</b><br>上次 ' + esc(e.p || "—") + '</span></div>';
+}
+function fundSecs9(m, r, F, hiEv) {
+  const cs = ccy9(m.sym), none = '<p class="nd9">暂无数据</p>';
+  let h = '<div class="fd9"><div class="fh9"><b>基本面</b>' + (F.sum && F.sum.why ? '<span class="cl2">' + esc(F.sum.why) + '</span>' : '') + '</div>';
+  /* important data: the nearest high-impact event always shown, the rest folded */
+  const cal = F.cal || [], top = hiEv || cal[0], rest = cal.filter(e => e !== top);
+  h += '<div class="iq9"><em>重要数据</em>' + (top ? evRow9(top) : none) + '</div>';
+  if (rest.length) h += fold9("其他数据", rest.length + " 个 · 下一个 " + when(rest[0].ts), '<div class="fl9">' + rest.map(evRow9).join("") + '</div>');
+  /* news */
+  const nw = F.news || [], cnt = {偏多: 0, 偏空: 0, 中性: 0}; nw.forEach(n => { if (n.bias != null) cnt[bias9(n.bias)[0]]++; });
+  const nSub = !nw.length ? "暂无数据" : Object.entries(cnt).filter(x => x[1]).map(x => x[1] + " " + x[0]).join(" · ") || nw.length + " 条 · 暂无判断";
+  h += fold9("新闻", nSub, nw.length ? '<div class="fl9">' + nw.map(n => { const b = n.bias != null ? bias9(n.bias) : null;
+    return '<div class="nw9"><p>' + esc(n.title || "") + '</p><small>' + esc((n.src ? n.src + " · " : "") + (n.ts ? when(n.ts) : "")) + '</small><div class="jg9"><i class="' + (b ? b[1] : "fl") + '">' + (b ? b[0] : "暂无判断") + '</i>' + (b && n.why ? esc(n.why) : '') + '</div></div>'; }).join("") + '</div>' : none);
+  /* central banks */
+  const cbs = Array.isArray(F.cb) && F.cb.length ? F.cb : null;
+  let cbB = none, cbS = "暂无数据";
+  if (cbs) {
+    cbB = '<div class="cb9">' + cbs.map(c => { const st = String(c.stance || ""), cl = /鹰|hawk/i.test(st) ? "up" : /鸽|dove/i.test(st) ? "dn" : "fl";
+      return '<span><small>' + esc(c.bank || CB9[c.c] || c.c || "") + '</small><b>' + (num(c.rate) ? c.rate.toFixed(2) + "%" : "—") + '</b><i class="' + cl + '">' + esc(st || "—") + '</i></span>'; }).join("") + '</div>';
+    if (cbs.length === 2 && num(cbs[0].rate) && num(cbs[1].rate)) { const df = cbs[0].rate - cbs[1].rate; cbS = "利率差 " + (df >= 0 ? "+" : "") + df.toFixed(2) + "%"; cbB += '<p class="fn9">' + cbS + '（' + esc(cs[0]) + ' 减 ' + esc(cs[1]) + '）' + (F.cb_note ? '，' + esc(F.cb_note) : '') + '</p>'; }
+    else { const c = cbs[0]; cbS = (c.bank || CB9[c.c] || c.c) + " " + (num(c.rate) ? c.rate.toFixed(2) + "% " : "") + (c.stance || ""); if (F.cb_note) cbB += '<p class="fn9">' + esc(F.cb_note) + '</p>'; }
+  }
+  h += fold9("央行和利率", cbS, cbB);
+  /* related markets */
+  const rel = Array.isArray(F.rel) && F.rel.length ? F.rel : null, dirTx = x => { const v = String(x.dir || ""); return /up|涨|升/.test(v) ? "up" : /down|跌|降/.test(v) ? "dn" : "fl"; };
+  const rSub = rel ? rel.filter(x => /DXY|US10Y/.test(x.k || "")).map(x => (x.k === "DXY" ? "美元" + ({up: "走强", dn: "走弱", fl: "持平"}[dirTx(x)]) : "收益率" + ({up: "上升", dn: "下跌", fl: "持平"}[dirTx(x)]))).join(" · ") || rel.map(x => x.name || x.k).join("、") : "暂无数据";
+  h += fold9("关联市场", rSub, rel ? '<div class="rl9">' + rel.map(x => { const cl = dirTx(x); return '<span><small>' + esc(x.name || x.k || "") + '</small><b class="' + cl + '">' + ({up: "上涨", dn: "下跌", fl: "持平"}[cl]) + '</b>' + (x.chg != null ? '<em>' + esc(String(x.chg)) + '</em>' : '') + '</span>'; }).join("") + '</div>' + (F.rel_note ? '<p class="fn9">' + esc(F.rel_note) + '</p>' : '') : none);
+  return h + '</div>';
+}
 /* 9 timeframes row (owner-only tfs from /api/analyze); hidden when missing */
 const TF9 = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN"];
 function tfRow9(t) {

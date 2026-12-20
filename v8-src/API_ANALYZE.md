@@ -78,3 +78,7 @@ Shown under 信心度 in the 市场分析 card. Every part is optional; a missin
 - `cb`: FX pairs send both banks (base first) so the page can show the rate difference; gold and crypto send the Fed only.
 - `rel`: `dir` up / down / flat; `chg` is display text.
 - Never send placeholder numbers; `"sample": true` is preview only and shows a "示例" tag.
+
+## headline (optional, Dec 20 polish)
+`"headline": "偏多，等回踩 4310 附近再看，FOMC 纪要公布前小心。"` — one sentence shown big at the top of the card ("AI CORE 结论"). If missing, the page writes it from `dir`, the nearest `sup`/`res` and the nearest high-impact `fund.cal` event in the next 4 days.
+Card order now: 结论 (sentence + 技术面 / 基本面 / 信心度 + clash line) > 关键支撑 / 关键阻力 + 失效条件 > 依据 (9 timeframes + confidence reasons) > 基本面 (nearest high-impact event shown; 其他数据 / 新闻 / 央行和利率 / 关联市场 folded with one-line summaries) > 分析细节 (技术面, 市场状态, Base, Alternative, 风险; folded).

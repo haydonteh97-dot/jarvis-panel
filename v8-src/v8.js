@@ -804,8 +804,9 @@ function demoAna8(m) {
   const concl = dir === "BUY" ? "偏多，但不追高，等回踩支撑再看。" : dir === "SELL" ? "偏空，但不追空，等反弹到阻力再看。" : "方向不明确，先观望。";
   const big = ["D1", "W1"].map(t => t + " " + tf9[t]), small = ["M1", "M15"].map(t => t + " " + tf9[t]);
   const ref = tf9.H1, opp = {多: "空", 空: "多"}[ref], agree = a => a.every(x => x.endsWith(ref)) ? "一致" : opp && a.every(x => x.endsWith(opp)) ? "相反" : "不一致";
-  return {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, tfs: tf9, dir_why: why + "（大周期 " + big.join("、") + "：" + agree(big) + "；小周期 " + small.join("、") + "：" + agree(small) + "）", tech, regime: reg,
+  const out = {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, tfs: tf9, dir_why: why + "（大周期 " + big.join("、") + "：" + agree(big) + "；小周期 " + small.join("、") + "：" + agree(small) + "）", tech, regime: reg,
     sup: ks.map(x => ({v: x.v, why: x.why})), res: kr.map(x => ({v: x.v, why: x.why})), base, alt, invalid: inv, risk, concl, sig: "A 市场分析，不是信号"};
+  out.fund = demoFund8(m, out); return out;
 }
 const AN8 = {};
 function loadAna8(m) {
@@ -838,7 +839,7 @@ function ana8Card(m) {
   const row = (k, v) => v ? '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>' : "";
   let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的，开盘后要重看</div>' : "") +
     '<div class="top9"><div><small>' + esc(r.sym || m.sym) + (m.zh ? " · " + esc(m.zh) : "") + '</small><b class="' + dz[1] + '">' + dz[0] + '</b></div>' + (r.dir_why ? '<p>' + esc(r.dir_why) + '</p>' : '') + '</div>' +
-    tfRow9(r.tfs) + confRow9(m, r) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
+    tfRow9(r.tfs) + confRow9(m, r) + fundRow9(m, r) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
     row("技术面", r.tech) + row("市场状态", r.regime) + row("Base Case", r.base) + row("Alternative Case", r.alt) + row("失效条件", r.invalid) + row("风险", r.risk) +
     '<div class="cc9"><span>结论</span><p>' + esc(r.concl || "—") + '</p></div>' +
     '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span>' + sidTx8(r.sid || D.sid) + '</div>';
@@ -916,4 +917,99 @@ function confRow9(m, r) {
   const c = conf9(m, r), k = c.lvl === "高" ? 3 : c.lvl === "中" ? 2 : 1, tone = k === 3 ? "u" : k === 2 ? "n" : "l";
   return '<div class="cf9"><div class="ch9"><span>信心度</span><b class="' + tone + '">' + c.lvl + '</b><span class="cm9" aria-hidden="true">' + [1, 2, 3].map(i => '<i class="' + (i <= k ? tone : "") + '" style="--d:' + (i * 120) + 'ms"></i>').join("") + '</span></div>' +
     (c.why.length ? '<ul class="cw9">' + c.why.map(([t, g]) => '<li class="' + (g > 0 ? "g" : g < 0 ? "b" : "m") + '">' + esc(t) + '</li>').join("") + '</ul>' : '') + '</div>';
+}
+
+/* ---------- 基本面 (owner only): server sends r.fund; calendar and news fall back to the snapshot; anything else shows 暂无数据 ---------- */
+function ccy9(sym) {
+  const s0 = String(sym || "").toUpperCase();
+  if (/^[A-Z]{6}$/.test(s0) && !/^(XAU|XAG|BTC|ETH|XRP|SOL|LTC)/.test(s0)) return [s0.slice(0, 3), s0.slice(3)];
+  return ["USD"];
+}
+const CB9 = {USD: "美联储", EUR: "欧洲央行", GBP: "英国央行", JPY: "日本央行", AUD: "澳洲联储", NZD: "新西兰联储", CAD: "加拿大央行", CHF: "瑞士央行"};
+function bias9(v) { v = String(v || ""); return /BUY|多|bull|up/i.test(v) ? ["偏多", "up"] : /SELL|空|bear|down/i.test(v) ? ["偏空", "dn"] : ["中性", "fl"]; }
+function left9(ts) { const d = ts - nowS(); if (d <= 0) return "已公布"; const dd = Math.floor(d / 86400), h = Math.floor(d % 86400 / 3600), mm = Math.floor(d % 3600 / 60);
+  return dd ? dd + " 天 " + h + " 小时后" : h ? h + " 小时 " + mm + " 分后" : mm + " 分后"; }
+function fundData9(m, r) {
+  const F = Object.assign({}, r.fund || {}), cs = ccy9(m.sym), now = nowS();
+  if (!Array.isArray(F.cal)) F.cal = (D.cal || []).filter(e => e.ts > now && cs.includes(e.c) && /high|medium/.test(e.imp || "")).sort((a, b) => a.ts - b.ts).slice(0, 4);
+  if (!Array.isArray(F.news)) F.news = (D.news || []).filter(n => n.ts > now - 86400 && (n.tags || []).includes(m.sym)).slice(0, 3);
+  return F;
+}
+function fundRow9(m, r) {
+  if (!r || !r.ok) return "";
+  const F = fundData9(m, r), cs = ccy9(m.sym), none = '<p class="nd9">暂无数据</p>';
+  const tech = {BUY: ["偏多", "up"], SELL: ["偏空", "dn"]}[r.dir] || ["不明确", "fl"], cf = (r.tfs || r.conf) ? conf9(m, r).lvl : null;
+  const fb = F.sum && F.sum.bias != null ? bias9(F.sum.bias) : null;
+  const clash = fb && tech[1] !== "fl" && fb[1] !== "fl" && fb[1] !== tech[1];
+  let h = '<div class="fd9"><div class="fh9"><b>基本面</b>' + (F.sample ? '<i class="smp9">示例</i>' : '') + '</div>' +
+    '<div class="sm9"><span><small>技术面</small><b class="' + tech[1] + '">' + tech[0] + '</b></span>' + (cf ? '<span><small>信心度</small><b class="' + (cf === "高" ? "up" : cf === "中" ? "amb" : "fl") + '">' + cf + '</b></span>' : '') +
+    '<span><small>基本面</small><b class="' + (fb ? fb[1] : "fl") + '">' + (fb ? fb[0] : "暂无") + '</b></span></div>' +
+    (F.sum && F.sum.why ? '<p class="fs9' + (clash ? " cx" : "") + '">' + (clash ? '<b>技术面和基本面相反：</b>' : '') + esc(F.sum.why) + '</p>' : (clash ? '<p class="fs9 cx"><b>技术面和基本面相反</b>，仓位要轻，等两边站到一起。</p>' : ''));
+  /* 1) upcoming data */
+  const cal = F.cal.length ? '<div class="fl9">' + F.cal.map(e => '<div class="ev9' + (/high/.test(e.imp || "") ? " hi" : "") + '"><div><b>' + esc((e.c ? e.c + " " : "") + calZh8(e.title || "")) + '</b><small>' + esc(when(e.ts)) + ' · ' + esc(left9(e.ts)) + '</small></div><span>预期 <b>' + esc(e.f || "—") + '</b><br>上次 ' + esc(e.p || "—") + '</span></div>').join("") + '</div>' : none;
+  /* 2) news */
+  const nw = F.news.length ? '<div class="fl9">' + F.news.map(n => { const b = n.bias != null ? bias9(n.bias) : null;
+    return '<div class="nw9"><p>' + esc(n.title || "") + '</p><small>' + esc((n.src ? n.src + " · " : "") + (n.ts ? when(n.ts) : "")) + '</small>' + (b ? '<div class="jg9"><i class="' + b[1] + '">' + b[0] + '</i>' + (n.why ? esc(n.why) : '') + '</div>' : '<div class="jg9"><i class="fl">暂无判断</i></div>') + '</div>'; }).join("") + '</div>' : none;
+  /* 3) central banks */
+  const cbs = Array.isArray(F.cb) && F.cb.length ? F.cb : null;
+  let cbH = none;
+  if (cbs) {
+    cbH = '<div class="cb9">' + cbs.map(c => { const st = String(c.stance || ""), cl = /鹰|hawk/i.test(st) ? "up" : /鸽|dove/i.test(st) ? "dn" : "fl";
+      return '<span><small>' + esc(c.bank || CB9[c.c] || c.c || "") + '</small><b>' + (num(c.rate) ? c.rate.toFixed(2) + "%" : "—") + '</b><i class="' + cl + '">' + esc(st || "—") + '</i></span>'; }).join("") + '</div>';
+    if (cbs.length === 2 && num(cbs[0].rate) && num(cbs[1].rate)) { const df = cbs[0].rate - cbs[1].rate; cbH += '<p class="fn9">利率差 ' + (df >= 0 ? "+" : "") + df.toFixed(2) + '%（' + esc(cs[0]) + ' 减 ' + esc(cs[1]) + '）' + (F.cb_note ? '，' + esc(F.cb_note) : '') + '</p>'; }
+    else if (F.cb_note) cbH += '<p class="fn9">' + esc(F.cb_note) + '</p>';
+  }
+  /* 4) related markets */
+  const rel = Array.isArray(F.rel) && F.rel.length ? '<div class="rl9">' + F.rel.map(x => { const d = String(x.dir || ""), cl = /up|涨|升/.test(d) ? "up" : /down|跌|降/.test(d) ? "dn" : "fl", tx = cl === "up" ? "上涨" : cl === "dn" ? "下跌" : "持平";
+      return '<span><small>' + esc(x.name || x.k || "") + '</small><b class="' + cl + '">' + tx + '</b>' + (x.chg != null ? '<em>' + esc(String(x.chg)) + '</em>' : '') + '</span>'; }).join("") + '</div>' + (F.rel_note ? '<p class="fn9">' + esc(F.rel_note) + '</p>' : '') : none;
+  const sec = (t, sub, body, open) => '<details class="fx9"' + (open ? " open" : "") + '><summary><b>' + t + '</b><span>' + sub + '</span><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div>' + body + '</div></details>';
+  h += sec("接下来的重要数据", F.cal.length ? F.cal.length + " 个" + (F.cal.some(e => /high/.test(e.imp || "")) ? " · 有高影响" : "") : "暂无数据", cal, true) +
+    sec("相关新闻", F.news.length ? "最近 24 小时 " + F.news.length + " 条" : "暂无数据", nw) +
+    sec("央行和利率", cbs ? cbs.map(c => c.bank || CB9[c.c] || c.c).join(" / ") : "暂无数据", cbH) +
+    sec("关联市场", Array.isArray(F.rel) && F.rel.length ? F.rel.map(x => x.name || x.k).join("、") : "暂无数据", rel) + '</div>';
+  return h;
+}
+function demoFund8(m, a) {   /* preview only, labelled 示例 */
+  const cs = ccy9(m.sym), now = nowS(), day = 86400;
+  const t = (dd, hh, mm) => { const d0 = new Date((now + 8 * 3600) * 1000), mon = Math.floor((now + 8 * 3600) / day) * day - ((d0.getUTCDay() + 6) % 7) * day - 8 * 3600; return mon + 7 * day + dd * day + hh * 3600 + mm * 60; };
+  const EV = {USD: [[0, 23, 0, "high", "ISM Manufacturing PMI", "48.6", "48.2"], [2, 21, 30, "medium", "Unemployment Claims", "224K", "221K"], [3, 3, 0, "high", "FOMC Meeting Minutes", "", ""], [4, 21, 30, "high", "Non-Farm Employment Change", "55K", "64K"]],
+    EUR: [[1, 18, 0, "high", "CPI y/y", "2.1%", "2.1%"]], GBP: [[2, 15, 0, "medium", "GDP m/m", "0.1%", "-0.1%"]], JPY: [[0, 7, 30, "high", "Tokyo Core CPI y/y", "2.6%", "2.8%"]],
+    AUD: [[1, 8, 30, "high", "Employment Change", "20.5K", "42.2K"]], CAD: [[4, 21, 30, "high", "Employment Change", "10.0K", "53.6K"]], CHF: [], NZD: []};
+  const cal = [].concat(...cs.map(c => (EV[c] || []).map(x => ({ts: t(x[0], x[1], x[2]), c, imp: x[3], title: x[4], f: x[5], p: x[6]})))).sort((x, y) => x.ts - y.ts).slice(0, 4);
+  const NW = {
+    metal: [["美联储官员称明年降息步伐放慢，美元周线收高", "偏空", "降息预期降温，压着金价"], ["央行购金需求维持高位，年内累计创新高", "偏多", "长线买盘还在"], ["地缘局势缓和，避险需求回落", "偏空", "避险资金流出"]],
+    crypto: [["比特币现货 ETF 本周净流出", "偏空", "资金在撤"], ["美股科技股反弹，风险偏好回升", "偏多", "跟着风险资产走"], ["监管机构下周听证，市场观望", "中性", "消息落地前难有方向"]],
+    fx: null,
+    index: [["科技股财报季前资金回流", "偏多", "财报预期好"], ["美债收益率回落，估值压力减轻", "偏多", "利率降对成长股有利"], ["年底前流动性变薄", "中性", "波动可能放大"]],
+    energy: [["OPEC+ 维持减产，但需求预期下调", "偏空", "需求担心大过减产"], ["美国原油库存意外下降", "偏多", "短线有支撑"], ["中东局势平稳", "中性", "没有新的供给冲击"]]};
+  const FXN = {USD: ["美联储会后美元周线收高，市场下调明年降息次数", "美元"], EUR: ["欧元区 PMI 好于预期，欧洲央行官员称不急着再降息", "欧元"], GBP: ["英国通胀回落，市场押注英国央行明年初降息", "英镑"],
+    JPY: ["日本央行加息后日元先涨后跌，官员暗示还会再加", "日元"], AUD: ["澳洲就业数据强，澳洲联储维持利率不变", "澳元"], CAD: ["油价回落拖累加元，加拿大央行按兵不动", "加元"], CHF: ["瑞士央行维持零利率", "瑞郎"], NZD: ["新西兰联储降息后纽元走弱", "纽元"]};
+  const fxBias = (c, i) => { const good = {USD: 1, EUR: 1, GBP: -1, JPY: 0, AUD: 1, CAD: -1, CHF: 0, NZD: -1}[c] || 0, sign = i === 0 ? good : -good;
+    return [sign > 0 ? "偏多" : sign < 0 ? "偏空" : "中性", (good > 0 ? FXN[c][1] + "有支撑" : good < 0 ? FXN[c][1] + "承压" : FXN[c][1] + "方向未定") + (sign !== good && good ? "，对 " + m.sym + " 是反方向" : "")]; };
+  if (m.cls === "fx") NW.fx = cs.map((c, i) => FXN[c] ? [FXN[c][0]].concat(fxBias(c, i)) : null).filter(Boolean).concat([["年底前流动性变薄，外汇波动可能放大", "中性", "仓位要轻"]]).slice(0, 3);
+  const news = (NW[m.cls] || NW.index).map((x, i) => ({ts: now - 3600 * (3 + i * 6), title: x[0], src: "示例来源", bias: x[1], why: x[2]}));
+  const RATE = {USD: [3.75, "中性偏鸽"], EUR: [2.0, "中性"], GBP: [3.75, "偏鸽"], JPY: [0.75, "偏鹰"], AUD: [3.6, "中性"], CAD: [2.25, "中性"], CHF: [0, "偏鸽"], NZD: [2.25, "偏鸽"]};
+  const cb = cs.map(c => ({c, bank: CB9[c], rate: (RATE[c] || [null])[0], stance: (RATE[c] || [null, "—"])[1]}));
+  const mkp = s0 => { const x = mk(s0); return x && num(x.chg) ? x.chg : null; };
+  const oil = mkp("USOUSD"), nas = mkp("NAS100"), dxyChg = -0.18, y10 = -0.04;
+  const rel = [{k: "DXY", name: "美元指数", dir: dxyChg < 0 ? "down" : "up", chg: (dxyChg >= 0 ? "+" : "") + dxyChg.toFixed(2) + "%"}, {k: "US10Y", name: "美债 10 年", dir: y10 < 0 ? "down" : "up", chg: "4.12%"},
+    {k: "OIL", name: "原油", dir: oil == null ? "flat" : oil >= 0 ? "up" : "down", chg: oil == null ? null : (oil >= 0 ? "+" : "") + oil.toFixed(2) + "%"}, {k: "NAS100", name: "纳指", dir: nas == null ? "flat" : nas >= 0 ? "up" : "down", chg: nas == null ? null : (nas >= 0 ? "+" : "") + nas.toFixed(2) + "%"}];
+  let score = 0, note = "";
+  if (m.cls === "metal") { score = 1; note = "美元走弱、收益率下跌，对" + (m.zh || "金属") + "有利。"; }
+  else if (m.cls === "crypto") { score = nas != null && nas >= 0 ? 1 : -1; note = "纳指" + (nas != null && nas >= 0 ? "走强，风险偏好回升，对加密有利。" : "走弱，风险偏好下降，对加密不利。"); }
+  else if (m.cls === "index") { score = 1; note = "收益率下跌，估值压力减轻，对股指有利。"; }
+  else if (m.cls === "energy") { score = 0; note = "美元走弱对原油略有支撑，但需求担心还在。"; }
+  else if (cs[1] === "USD") { score = 1; note = "美元走弱，对 " + cs[0] + " 有利。"; }
+  else if (cs[0] === "USD") { score = -1; note = "美元走弱、收益率下跌，对 " + m.sym + " 不利。"; }
+  else { score = 0; note = "美元方向对这个交叉盘影响不大。"; }
+  const nb = news.reduce((s1, n) => s1 + (n.bias === "偏多" ? 1 : n.bias === "偏空" ? -1 : 0), 0);
+  let cbS = 0, cbNote = "";
+  if (cb.length === 2 && num(cb[0].rate) && num(cb[1].rate)) { const df = cb[0].rate - cb[1].rate; cbS = df > 0.5 ? 1 : df < -0.5 ? -1 : 0; cbNote = df > 0 ? "利率差对 " + cs[0] + " 有利" : df < 0 ? "利率差对 " + cs[1] + " 有利" : "利率差不大"; }
+  else if (cb.length === 1) { cbS = m.cls === "metal" ? 1 : m.cls === "crypto" ? -1 : 0; }
+  if (cb.length === 1) cbNote = m.cls === "metal" ? "美联储偏鸽对金价有利" : m.cls === "crypto" ? "美联储降息慢，资金面偏紧" : "美联储立场中性偏鸽";
+  const tot = score + cbS + (nb > 0 ? 1 : nb < 0 ? -1 : 0), bias = tot >= 1 ? "BUY" : tot <= -1 ? "SELL" : "NEUTRAL";
+  const parts = [note.replace(/。$/, ""), cbNote, nb > 0 ? "新闻偏多" : nb < 0 ? "新闻偏空" : "新闻没有明显方向"].filter(Boolean);
+  const nx = cal.find(e => e.imp === "high");
+  const why = parts.join("，") + "。" + (nx ? "留意 " + when(nx.ts) + " 的 " + nx.c + " " + calZh8(nx.title) + "。" : "");
+  return {sample: true, sum: {bias, why}, cal, news, cb, cb_note: cb.length === 2 ? cbNote : "", rel, rel_note: note};
 }

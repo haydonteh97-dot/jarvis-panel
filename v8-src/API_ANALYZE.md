@@ -58,3 +58,23 @@ Rules (0–5 points):
 2. Room to the level in the way (BUY: nearest resistance, SELL: nearest support), in H1 ATR(14): ≥1.5 = 2; 0.7–1.5 = 1; <0.7 = 0.
 3. Volatility: H1 ATR(14) vs its median over the last ~100 H1 bars: 0.7–1.4× = 1 (波动正常); above or below = 0.
 Total ≥4 = 高 (only if rule 1 scored 2), 2–3 = 中, ≤1 = 低. `dir` NONE = 低 with the reason. No percentages, no sample counts.
+
+## fund: 基本面 (preview, Dec 20, owner only)
+Shown under 信心度 in the 市场分析 card. Every part is optional; a missing part shows "暂无数据".
+```json
+"fund": {
+  "sum": {"bias": "BUY", "why": "美元走弱、收益率下跌，对黄金有利；美联储偏鸽；新闻偏空。留意周一 23:00 的美国 ISM。"},
+  "cal": [{"ts": 1797778800, "c": "USD", "imp": "high", "title": "ISM Manufacturing PMI", "f": "48.6", "p": "48.2"}],
+  "news": [{"ts": 1797700000, "title": "…", "src": "Reuters", "bias": "SELL", "why": "降息预期降温，压着金价"}],
+  "cb": [{"c": "USD", "bank": "美联储", "rate": 3.75, "stance": "中性偏鸽"}, {"c": "JPY", "bank": "日本央行", "rate": 0.75, "stance": "偏鹰"}],
+  "cb_note": "利率差对 USD 有利",
+  "rel": [{"k": "DXY", "name": "美元指数", "dir": "down", "chg": "-0.18%"}, {"k": "US10Y", "name": "美债 10 年", "dir": "down", "chg": "4.12%"}, {"k": "OIL", "name": "原油", "dir": "up", "chg": "+0.40%"}, {"k": "NAS100", "name": "纳指", "dir": "up", "chg": "+0.30%"}],
+  "rel_note": "美元走弱、收益率下跌，对黄金有利。"
+}
+```
+- `sum.bias`: BUY / SELL / NEUTRAL (偏多 / 偏空 / 中性), relative to this symbol. When it is opposite to the technical `dir`, the page writes "技术面和基本面相反".
+- `cal`: upcoming events for the symbol's currencies (FX pairs: both currencies; gold, silver, crypto, indices, oil: USD), soonest first, up to 4. `imp` "high" is marked red. Titles may be English (the page translates the common ones) or Chinese. If `cal` is missing the page uses the snapshot calendar filtered the same way.
+- `news`: last 24 h, up to 3, each with `bias` BUY / SELL / NEUTRAL and a one-line `why`. If missing, the page lists snapshot news tagged with the symbol, with "暂无判断".
+- `cb`: FX pairs send both banks (base first) so the page can show the rate difference; gold and crypto send the Fed only.
+- `rel`: `dir` up / down / flat; `chg` is display text.
+- Never send placeholder numbers; `"sample": true` is preview only and shows a "示例" tag.

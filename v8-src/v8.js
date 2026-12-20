@@ -804,7 +804,7 @@ function demoAna8(m) {
   const concl = dir === "BUY" ? "偏多，但不追高，等回踩支撑再看。" : dir === "SELL" ? "偏空，但不追空，等反弹到阻力再看。" : "方向不明确，先观望。";
   const big = ["D1", "W1"].map(t => t + " " + tf9[t]), small = ["M1", "M15"].map(t => t + " " + tf9[t]);
   const ref = tf9.H1, opp = {多: "空", 空: "多"}[ref], agree = a => a.every(x => x.endsWith(ref)) ? "一致" : opp && a.every(x => x.endsWith(opp)) ? "相反" : "不一致";
-  return {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, tfs: tf9, dir_why: why + "（大周期 " + big.join("、") + "：" + agree(big) + "；小周期 " + small.join("、") + "：" + agree(small) + "）", tech, regime: reg,
+  return {ok: true, sid: D.sid, sym: m.sym, dq: m.dq, ts: m.uts, dir, tfs: tf9, hit: demoHit8(m, dir), dir_why: why + "（大周期 " + big.join("、") + "：" + agree(big) + "；小周期 " + small.join("、") + "：" + agree(small) + "）", tech, regime: reg,
     sup: ks.map(x => ({v: x.v, why: x.why})), res: kr.map(x => ({v: x.v, why: x.why})), base, alt, invalid: inv, risk, concl, sig: "A 市场分析，不是信号"};
 }
 const AN8 = {};
@@ -838,7 +838,7 @@ function ana8Card(m) {
   const row = (k, v) => v ? '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>' : "";
   let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的，开盘后要重看</div>' : "") +
     '<div class="top9"><div><small>' + esc(r.sym || m.sym) + (m.zh ? " · " + esc(m.zh) : "") + '</small><b class="' + dz[1] + '">' + dz[0] + '</b></div>' + (r.dir_why ? '<p>' + esc(r.dir_why) + '</p>' : '') + '</div>' +
-    tfRow9(r.tfs) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
+    tfRow9(r.tfs) + hitRow9(r.hit, r.dir) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
     row("技术面", r.tech) + row("市场状态", r.regime) + row("Base Case", r.base) + row("Alternative Case", r.alt) + row("失效条件", r.invalid) + row("风险", r.risk) +
     '<div class="cc9"><span>结论</span><p>' + esc(r.concl || "—") + '</p></div>' +
     '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span>' + sidTx8(r.sid || D.sid) + '</div>';
@@ -863,4 +863,29 @@ function demoTfs8(m) {   /* preview only: EMA 20/50 per timeframe; M1/M30/W1/MN 
   const o = {M5: st("M5"), M15: st("M15"), H1: st("H1"), H4: st("H4"), D1: st("D1")};
   o.M1 = o.M5; o.M30 = o.M15 === o.H1 ? o.H1 : "震荡"; o.W1 = o.D1; o.MN = o.D1 === "多" ? "多" : "震荡";
   const r = {}; TF9.forEach(k => r[k] = o[k] || "震荡"); return r;
+}
+
+/* 历史命中率 (owner only): past calls of the same kind, scored against real candles later. Hidden when the field is missing. */
+const HIT9 = [["h1", "1 小时"], ["h4", "4 小时"], ["d1", "24 小时"], ["w1", "1 周"]];
+function hitRow9(h, dir) {
+  if (!h || typeof h !== "object") return "";
+  const dz = {BUY: "偏多", SELL: "偏空", NONE: "不明确"}[h.dir || dir] || "";
+  const cells = HIT9.map(([k, lbl]) => {
+    const x = h[k], n = x && num(x.n) ? x.n : 0, pct = x && num(x.pct) ? Math.max(0, Math.min(100, x.pct)) : null;
+    if (!n || pct == null) return '<div class="hc9 em"><small>' + lbl + '</small><b>累积中</b><em>还没有样本</em></div>';
+    const few = n < 30, tone = pct >= 55 ? "u" : pct < 45 ? "d" : "n";
+    return '<div class="hc9' + (few ? " few" : "") + '"><small>' + lbl + '</small><b class="' + tone + '">' + Math.round(pct) + '%</b>' +
+      '<span class="hb9"><i class="' + tone + '" style="--w:' + pct.toFixed(0) + '%"></i></span><em>' + n + ' 次' + (few ? ' · 样本少' : '') + '</em></div>';
+  }).join("");
+  const anyFew = HIT9.some(([k]) => h[k] && num(h[k].n) && h[k].n > 0 && h[k].n < 30);
+  return '<div class="hit9"><div class="hh9"><b>历史命中率</b>' + (dz ? '<span>同类判断：' + dz + '</span>' : '') + (h.sample ? '<i class="smp9">示例</i>' : '') + '</div>' +
+    '<div class="hg9">' + cells + '</div>' +
+    '<p class="hn9">' + ((h.dir || dir) === "NONE" ? '不明确的判断：过了这段时间，价格还在关键支撑和阻力之间就算命中。' : '方向命中：判断后过了这段时间，价格往判断的方向走。') + (anyFew ? '样本少于 30 次，仅供参考。' : '') + '</p></div>';
+}
+function demoHit8(m, dir) {   /* preview only, clearly labelled 示例 */
+  let s0 = 0; for (const ch of m.sym) s0 = (s0 * 31 + ch.charCodeAt(0)) % 9973;
+  const r = k => ((s0 * (k + 7) * 2654435761) % 1000) / 1000;
+  if (m.sym === "ETHUSD") return {sample: true, dir, h1: null, h4: null, d1: null, w1: null};
+  const mkx = (k, base, n) => ({n, pct: Math.round(base + (r(k) - .5) * 16)});
+  return {sample: true, dir, h1: mkx(1, 54, 40 + Math.round(r(2) * 30)), h4: mkx(3, 57, 31 + Math.round(r(4) * 20)), d1: mkx(5, 52, 12 + Math.round(r(6) * 14)), w1: mkx(7, 50, 3 + Math.round(r(8) * 5))};
 }

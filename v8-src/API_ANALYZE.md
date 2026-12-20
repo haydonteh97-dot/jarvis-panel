@@ -50,3 +50,12 @@ The panel preview now has a "市场分析" card at the top of each symbol's 行�
 
 ## tfs (added Dec 19, owner only)
 `"tfs": {"M1": "多", "M5": "多", "M15": "多", "M30": "多", "H1": "多", "H4": "震荡", "D1": "空", "W1": "空", "MN": "震荡"}` shown as one row of 9 cells under the direction. Also accepted: `[["M1","多"], ...]` or `[{"tf":"M1","s":"多"}, ...]`. Missing or empty: the row is hidden.
+
+## hit: 历史命中率 (proposal, Dec 20, owner only)
+```json
+"hit": {"dir": "BUY", "h1": {"n": 48, "pct": 54}, "h4": {"n": 38, "pct": 57}, "d1": {"n": 17, "pct": 52}, "w1": null}
+```
+- Past /analyze calls with the same direction for this symbol, scored later against real candles at +1h / +4h / +24h / +1 week.
+- BUY/SELL: hit = price moved the called way. NONE: hit = price still between the key support and resistance (VPS can define differently; tell the panel side).
+- `n` = scored samples, `pct` = hit %. `null` or `n: 0` shows "累积中". `n < 30` shows "样本少" and the note "样本少于 30 次，仅供参考".
+- Field missing: the row is hidden. Never send made-up numbers; `"sample": true` is only for the preview and shows a "示例" tag.

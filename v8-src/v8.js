@@ -838,7 +838,7 @@ function ana8Card(m) {
   const row = (k, v) => v ? '<div class="r9"><span>' + k + '</span><p>' + esc(v) + '</p></div>' : "";
   let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的，开盘后要重看</div>' : "") +
     '<div class="top9"><div><small>' + esc(r.sym || m.sym) + (m.zh ? " · " + esc(m.zh) : "") + '</small><b class="' + dz[1] + '">' + dz[0] + '</b></div>' + (r.dir_why ? '<p>' + esc(r.dir_why) + '</p>' : '') + '</div>' +
-    tfRow9(r.tfs) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
+    tfRow9(r.tfs) + confRow9(m, r) + '<div class="lv9"><div><em>关键支撑</em>' + lv(r.sup) + '</div><div><em>关键阻力</em>' + lv(r.res) + '</div></div>' +
     row("技术面", r.tech) + row("市场状态", r.regime) + row("Base Case", r.base) + row("Alternative Case", r.alt) + row("失效条件", r.invalid) + row("风险", r.risk) +
     '<div class="cc9"><span>结论</span><p>' + esc(r.concl || "—") + '</p></div>' +
     '<div class="ft9"><span>信号状态：' + esc(r.sig || "A 市场分析，不是信号") + '</span>' + sidTx8(r.sid || D.sid) + '</div>';
@@ -863,4 +863,57 @@ function demoTfs8(m) {   /* preview only: EMA 20/50 per timeframe; M1/M30/W1/MN 
   const o = {M5: st("M5"), M15: st("M15"), H1: st("H1"), H4: st("H4"), D1: st("D1")};
   o.M1 = o.M5; o.M30 = o.M15 === o.H1 ? o.H1 : "震荡"; o.W1 = o.D1; o.MN = o.D1 === "多" ? "多" : "震荡";
   const r = {}; TF9.forEach(k => r[k] = o[k] || "震荡"); return r;
+}
+
+/* 信心度 (owner only): 低 / 中 / 高 from three checks. The server may send its own as r.conf = {lvl, why: [...]}. */
+function tfMap9(t) { const map = {}; if (Array.isArray(t)) t.forEach(x => { if (Array.isArray(x)) map[x[0]] = x[1]; else if (x && x.tf) map[x.tf] = x.s || x.state || x.v; }); else if (t && typeof t === "object") Object.assign(map, t);
+  Object.keys(map).forEach(k => { const v = String(map[k]); map[k] = /多|up|bull/i.test(v) ? "多" : /空|dn|down|bear/i.test(v) ? "空" : "震荡"; }); return map; }
+function volState9(m) {   /* H1 ATR(14) now vs its median over the last ~100 bars */
+  const B = m.bars && m.bars.H1; if (!B || B.length < 60) return null;
+  const tr = B.map((b, i) => i ? Math.max(b[2] - b[3], Math.abs(b[2] - B[i - 1][4]), Math.abs(b[3] - B[i - 1][4])) : b[2] - b[3]);
+  const atrs = []; let a = tr.slice(1, 15).reduce((x, y) => x + y, 0) / 14; for (let i = 15; i < tr.length; i++) { a = (a * 13 + tr[i]) / 14; atrs.push(a); }
+  const now = atrs[atrs.length - 1], hist = atrs.slice(-100).slice().sort((x, y) => x - y), med = hist[Math.floor(hist.length / 2)];
+  return med ? {atr: now, ratio: now / med} : null;
+}
+function conf9(m, r) {
+  if (r.conf && (r.conf.lvl || r.conf.level)) {
+    const v = String(r.conf.lvl || r.conf.level), lvl = /高|high/i.test(v) ? "高" : /中|mid|med/i.test(v) ? "中" : "低";
+    return {lvl, why: (Array.isArray(r.conf.why) ? r.conf.why : []).slice(0, 3).map(t => [String(t), 0])};
+  }
+  const T = tfMap9(r.tfs), dir = r.dir, want = dir === "BUY" ? "多" : dir === "SELL" ? "空" : null, opp = want === "多" ? "空" : want === "空" ? "多" : null;
+  const why = []; let pts = 0;
+  const V = volState9(m), atr = V ? V.atr : null, p = P(m);
+  const volLine = () => { if (!V) return; if (V.ratio > 1.4) why.push(["波动偏大（" + V.ratio.toFixed(1) + " 倍平常），容易先被扫止损", -1]); else if (V.ratio < .7) why.push(["波动偏小，行情可能走不动", -1]); else { pts += 1; why.push(["波动正常", 1]); } };
+  if (!want) {
+    const ex = ["M5", "H1", "H4"].filter(k => T[k]).map(k => k + " " + T[k]).join("、");
+    why.push(["方向不明确" + (ex ? "：" + ex : "") + "，先等几个周期站到同一边", -1]); volLine();
+    return {lvl: "低", why: why.slice(0, 3)};
+  }
+  /* 1) timeframes on the same side */
+  const ex = ["M5", "H1", "H4"], same = ex.filter(k => T[k] === want), ctxOpp = ["D1", "W1"].filter(k => T[k] === opp), ctxSame = ["D1", "W1"].filter(k => T[k] === want);
+  const n9 = Object.values(T).filter(v => v === want).length, have = Object.keys(T).length;
+  if (have) {
+    if (same.length === 3 && !ctxOpp.length) { pts += 2; why.push([ex.join("、") + " 同向" + (ctxSame.length ? "，" + ctxSame.join("、") + " 也同向" : "") + (n9 >= 6 ? "（9 个周期里 " + n9 + " 个" + want + "）" : ""), 1]); }
+    else if (T.H1 === want && T.H4 === want || n9 >= 5) { pts += 1; why.push([same.join("、") + (same.length ? " 同向" : "") + (ctxOpp.length ? "，" + ctxOpp.join("、") + " 反向" : "") + (ex.filter(k => !same.includes(k)).length ? "，" + ex.filter(k => !same.includes(k)).join("、") + " 还没跟上" : ""), 0]); }
+    else why.push(["周期分歧大：" + ex.map(k => k + " " + (T[k] || "—")).join("、") + (ctxOpp.length ? "，" + ctxOpp.join("、") + " 反向" : ""), -1]);
+  }
+  /* 2) room to the level in the way, in H1 ATR */
+  const lvs = (dir === "BUY" ? r.res : r.sup) || [], first = lvs.map(x => num(x) ? x : x && x.v).filter(num)[0];
+  if (num(first) && num(p) && atr) {
+    const k = Math.abs(first - p) / atr, nm = dir === "BUY" ? "阻力" : "支撑";
+    if (k >= 1.5) { pts += 2; why.push(["离" + nm + " " + f(first, m.d) + " 还有 " + k.toFixed(1) + " ATR，空间够", 1]); }
+    else if (k >= .7) { pts += 1; why.push(["离" + nm + " " + f(first, m.d) + " 还有 " + k.toFixed(1) + " ATR，空间一般", 0]); }
+    else why.push(["离" + nm + " " + f(first, m.d) + " 只剩 " + k.toFixed(1) + " ATR，" + (dir === "BUY" ? "上去" : "下去") + "空间小", -1]);
+  }
+  /* 3) volatility */
+  volLine();
+  let lvl = pts >= 4 ? "高" : pts >= 2 ? "中" : "低";
+  if (lvl === "高" && !(have && same.length === 3 && !ctxOpp.length)) lvl = "中";   /* 高 only when M5/H1/H4 agree and D1/W1 are not against */
+  return {lvl, why: why.slice(0, 3)};
+}
+function confRow9(m, r) {
+  if (!r || (!r.tfs && !r.conf)) return "";
+  const c = conf9(m, r), k = c.lvl === "高" ? 3 : c.lvl === "中" ? 2 : 1, tone = k === 3 ? "u" : k === 2 ? "n" : "l";
+  return '<div class="cf9"><div class="ch9"><span>信心度</span><b class="' + tone + '">' + c.lvl + '</b><span class="cm9" aria-hidden="true">' + [1, 2, 3].map(i => '<i class="' + (i <= k ? tone : "") + '" style="--d:' + (i * 120) + 'ms"></i>').join("") + '</span></div>' +
+    (c.why.length ? '<ul class="cw9">' + c.why.map(([t, g]) => '<li class="' + (g > 0 ? "g" : g < 0 ? "b" : "m") + '">' + esc(t) + '</li>').join("") + '</ul>' : '') + '</div>';
 }

@@ -50,3 +50,11 @@ The panel preview now has a "市场分析" card at the top of each symbol's 行�
 
 ## tfs (added Dec 19, owner only)
 `"tfs": {"M1": "多", "M5": "多", "M15": "多", "M30": "多", "H1": "多", "H4": "震荡", "D1": "空", "W1": "空", "MN": "震荡"}` shown as one row of 9 cells under the direction. Also accepted: `[["M1","多"], ...]` or `[{"tf":"M1","s":"多"}, ...]`. Missing or empty: the row is hidden.
+
+## 信心度 (preview, Dec 20, owner only)
+Shown under the 9-timeframe row instead of a hit rate. The page works it out itself from `tfs`, `sup`/`res`, `dir` and the H1 candles; the VPS may send its own as `"conf": {"lvl": "高|中|低", "why": ["…", "…"]}` and the page uses that instead. Hidden when neither `tfs` nor `conf` is present.
+Rules (0–5 points):
+1. Timeframes on the same side as `dir`: M5, H1, H4 all agree and D1/W1 not against = 2; H1 and H4 agree, or at least 5 of 9 agree = 1; else 0.
+2. Room to the level in the way (BUY: nearest resistance, SELL: nearest support), in H1 ATR(14): ≥1.5 = 2; 0.7–1.5 = 1; <0.7 = 0.
+3. Volatility: H1 ATR(14) vs its median over the last ~100 H1 bars: 0.7–1.4× = 1 (波动正常); above or below = 0.
+Total ≥4 = 高 (only if rule 1 scored 2), 2–3 = 中, ≤1 = 低. `dir` NONE = 低 with the reason. No percentages, no sample counts.

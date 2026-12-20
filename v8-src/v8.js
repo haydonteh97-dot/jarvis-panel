@@ -834,7 +834,7 @@ function ana8Card(m) {
   if (!r.ok && r.code === "owner_only") return "";
   if (!r.ok && r.code === "dq") return wrap('<div class="no9">' + i8("alert") + '<p>' + esc(m.sym) + ' 的数据现在不完整，不给分析和价位。数据恢复后再看。</p></div><div class="ft9">A 市场分析，不是信号</div>');
   if (!r.ok) return wrap('<div class="no9">' + i8("alert") + '<p>市场分析暂时用不了，稍后再试。下面的 K 线和关键位不受影响。</p></div>');
-  const d = m.d, F = fundData9(m, r), C = (r.tfs || r.conf) ? conf9(m, r) : null;
+  const d = m.d, F = fundData9(m, r), C = r.conf ? conf9(m, r) : (DEMO8 && r.tfs) ? conf9(m, r) : null;   /* live: only the server's own 信心度 (boss Dec 20) */
   const dz = {BUY: ["偏多", "up"], SELL: ["偏空", "dn"]}[r.dir] || ["不明确", "fl"];
   const fb = F.sum && F.sum.bias != null ? bias9(F.sum.bias) : null;
   const clash = fb && dz[1] !== "fl" && fb[1] !== "fl" && fb[1] !== dz[1];
@@ -849,7 +849,7 @@ function ana8Card(m) {
   let h = (dq === "MARKET_CLOSED" ? '<div class="cl9">非实时 收盘回顾 · 价位是休市前的</div>' : "") +
     '<div class="vd9"><div class="vh9"><small>AI CORE 结论 · ' + esc(r.sym || m.sym) + (m.zh ? " " + esc(m.zh) : "") + '</small>' + ((F.sample || (r.hit && r.hit.sample)) && DEMO8 ? '<i class="smp9">示例</i>' : '') + '</div>' +
     '<p class="vt9">' + esc(head1) + '</p>' +
-    '<div class="sm9">' + chip("技术面", dz[0], dz[1]) + chip("基本面", fb ? fb[0] : "暂无", fb ? fb[1] : "fl") + chip("信心度", C ? C.lvl : "暂无", C ? (C.lvl === "高" ? "up" : C.lvl === "中" ? "amb" : "fl") : "fl") + '</div>' +
+    '<div class="sm9">' + chip("技术面", dz[0], dz[1]) + chip("基本面", fb ? fb[0] : "暂无数据", fb ? fb[1] : "fl") + chip("信心度", C ? C.lvl : "暂无数据", C ? (C.lvl === "高" ? "up" : C.lvl === "中" ? "amb" : "fl") : "fl") + '</div>' +
     (clash ? '<p class="cx9">' + i8("alert") + '技术面' + dz[0] + '，基本面' + fb[0] + '，两边相反，仓位要轻。</p>' : '') + '</div>';
   /* 2) key levels + invalidation */
   const lvl = (a, cl) => { const xs = (Array.isArray(a) ? a : []).slice(0, 3); return xs.length ? xs.map((x, i) => '<span class="' + (i ? "s2" : "") + '"><b class="' + cl + '">' + f(num(x) ? x : x.v, d) + '</b>' + (x && x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span>').join("") : '<span><b>暂无数据</b></span>'; };

@@ -51,6 +51,10 @@ rep("<title>JARVIS AI CORE</title>", "<title>" + ("JARVIS AI CORE" if LIVE else 
 rep('document.body.classList.toggle("ai", t === "ai"); $("#inp").classList.toggle("on", t === "ai");',
     'document.body.classList.toggle("ai", t === "ai"); document.body.classList.toggle("ana8", t === "ana"); $("#inp").classList.toggle("on", t === "ai");')
 rep('header(); wire(); go("home");', 'header(); wire(); go("ai");')
+# VPS patch cards9 (2026-12-22): the four 想看哪一部分 cards (functions in v8.js: opts9, card9, pick9)
+rep('[\'chart|chart|看图表\', \'lv|layers|看关键位\', \'news|news|看新闻\', \'risk|alert|看风险\'].map(x => { const [k, i, t] = x.split("|"); return \'<button data-opt="\' + k + \'|\' + esc(m.sym) + \'">\' + ic(i) + t + \'</button>\'; }).join("")', 'opts9(m)', 2)
+rep('  if (d.opt) { const [k, s] = d.opt.split("|"); return opt(k, s); }', '  if (d.c9) { const [k, s] = d.c9.split("|"); return card9(k, s); }   /* VPS patch cards9 */\n  if (d.rk9) return pick9(d.rk9);\n  if (d.opt) { const [k, s] = d.opt.split("|"); return opt(k, s); }')
+
 for k in ['if (d.tf) { CTF = d.tf; CHX = null; return anaTab(); }', 'if (d.tg) { if (d.tg === "ema") CEMA = !CEMA; else CLV = !CLV; return anaTab(); }', 'if (d.fx != null) { FX = FX === +d.fx ? null : +d.fx; return anaTab(); }', 'if (d.hm) { HMS = HMS === d.hm ? null : d.hm; return anaTab(); }']:
     rep(k, k.replace("anaTab()", "anaTabOld()"))
 rep('window.addEventListener("resize", () => { if (TAB === "ana") draw(); });', 'window.addEventListener("resize", () => { if (TAB === "home" && DET8) draw(); });')

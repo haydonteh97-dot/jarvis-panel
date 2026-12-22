@@ -1070,3 +1070,124 @@ function demoFund8(m, a) {   /* preview only, labelled 示例 */
   const why = parts.join("，") + "。" + (nx ? "留意 " + when(nx.ts) + " 的 " + nx.c + " " + calZh8(nx.title) + "。" : "");
   return {sample: true, sum: {bias, why}, cal, news, cb, cb_note: cb.length === 2 ? cbNote : "", rel, rel_note: note};
 }
+
+/* ---------- VPS patch cards9 (2026-12-22, boss): 想看哪一部分 = 关键价位 / 进场思路 / 今天重要数据和新闻 / 多周期方向.
+   Every number comes from GET /api/card (MT5 via the server, same code as /analyze and 截图分析); the server's 思路
+   text passed its number check. No API or no MT5 data = no numbers. ---------- */
+const C9 = [["lv", "layers", "关键价位（支撑、阻力）"], ["plan", "sig", "进场思路（低、中、高风险）"], ["news", "cal", "今天重要数据和新闻"], ["tf", "chart", "多周期方向"]];
+const C9R = {};
+let C9N = 0, C9BUSY = false;
+const C9HOW = {l: ["低风险", "等价格回到#才进，止损最小，但可能等不到。"], m: ["中风险", "价格回到进场区就进，AI CORE 建议这个。"], h: ["高风险", "现价直接进，不等回踩，一回调就容易先亏。"]};
+const C9TF = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN"];
+function opts9(m) { return C9.map(x => '<button data-c9="' + x[0] + '|' + esc(m.sym) + '">' + ic(x[1]) + x[2] + '</button>').join(""); }
+function css9() {
+  if (document.getElementById("c9css")) return;
+  const s = document.createElement("style"); s.id = "c9css";
+  s.textContent = ".c9w{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);padding:6px 0}" +
+    ".c9s{font-size:11px;color:var(--mut);margin:-4px 0 8px}" +
+    ".c9t{margin:0;font-size:14px;line-height:1.6;color:var(--ink)}" +
+    ".c9n{margin-top:12px;font-size:12px;color:var(--mut);border:1px dashed var(--ln);border-radius:10px;padding:8px 10px}" +
+    ".c9e{margin-top:12px;font-size:11px;color:var(--mut)}" +
+    ".c9l{border:1px solid var(--ln);border-radius:12px;overflow:hidden}" +
+    ".c9l>div{display:grid;grid-template-columns:8px 1fr auto auto;gap:8px;align-items:center;padding:8px 12px}" +
+    ".c9l>div+div{border-top:1px solid var(--ln)}" +
+    ".c9l i{width:8px;height:8px;border-radius:50%;background:var(--mut)}" +
+    ".c9l span{font-size:12px;color:var(--mut)}.c9l em{font-style:normal;font-size:11px;color:var(--mut)}" +
+    ".c9l b{font:600 14px var(--mono);text-align:right;min-width:92px;color:var(--ink)}" +
+    ".c9l .q-rs i{background:#5fe3cf}.c9l .q-sp i{background:#8fb4ff}.c9l .q-tp i{background:var(--up)}.c9l .q-tp b{color:var(--up)}" +
+    ".c9l .q-st i{background:var(--dn)}.c9l .q-st b{color:var(--dn)}" +
+    ".c9l .q-en i,.c9l .q-nw i{background:var(--gold);box-shadow:0 0 6px var(--gold)}.c9l .q-en b,.c9l .q-nw b{color:var(--gold)}" +
+    ".c9l .q-en,.c9l .q-nw{background:linear-gradient(90deg,rgba(212,175,55,.12),transparent)}" +
+    ".c9k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 0}" +
+    ".c9k button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--p2);color:var(--ink);font:inherit;cursor:pointer}" +
+    ".c9k button b{font-size:13px;font-weight:600}.c9k button small{font:10px var(--mono);color:var(--mut);white-space:nowrap}" +
+    ".c9k .l b{color:#8fb4ff}.c9k .h b{color:#f87171}" +
+    ".c9k button.on{border-color:var(--gold);background:rgba(212,175,55,.1);box-shadow:0 0 0 1px rgba(212,175,55,.35) inset}.c9k button.on b{color:var(--gold)}" +
+    ".c9h{margin:8px 0 10px;font-size:12px;color:#c4ccd8;line-height:1.5}" +
+    ".c9d{padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--p2)}" +
+    ".c9d b{display:block;font-size:15px;margin-bottom:2px}.c9d p{margin:0;font-size:13px;line-height:1.55;color:#c4ccd8}" +
+    ".c9d.up{border-color:rgba(34,197,94,.35)}.c9d.up b{color:var(--up)}.c9d.dn{border-color:rgba(239,68,68,.35)}.c9d.dn b{color:var(--dn)}" +
+    ".c9d.fl{border-color:rgba(245,158,11,.35)}.c9d.fl b{color:var(--amb)}" +
+    ".c9f{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}" +
+    ".c9f span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;background:var(--p2);border:1px solid var(--ln)}" +
+    ".c9f small{font:10px var(--mono);color:var(--mut)}.c9f i{font-style:normal;font-size:12px;font-weight:600;color:var(--fl)}" +
+    ".c9f i.up{color:var(--up)}.c9f i.dn{color:var(--dn)}" +
+    ".c9r{display:flex;gap:8px;font-size:13px;line-height:1.5;padding:6px 0}.c9r+.c9r{border-top:1px solid var(--ln)}" +
+    ".c9r time{flex:none;min-width:84px;font:12px var(--mono);color:var(--mut)}.c9r b{font-weight:600}.c9r small{display:block;color:var(--mut);font-size:11px}" +
+    ".c9r .hi{color:var(--dn)}.c9r .md{color:var(--amb)}.c9r.done{opacity:.6}";
+  document.head.appendChild(s);
+}
+function head9(k, m, sym) {
+  const x = C9.find(c => c[0] === k);
+  return '<div class="dk"><span class="oi">' + ic(x[1]) + '</span><div><b>' + x[2] + '</b><small>' + esc((m && m.zh) || "") + '</small></div><span class="dsym">' + esc(sym) + '</span></div>';
+}
+async function card9(k, sym) {
+  if (!C9.some(c => c[0] === k)) return;
+  if (C9BUSY) { toast("上一张卡还在读数据。"); return; }
+  css9(); const m = mk(sym);
+  const box = add(head9(k, m, sym) + '<div class="c9w"><span class="spn"></span>正在读 MT5 实时数据…</div>', "dp2");
+  let r;
+  if (!hasApi()) r = {ok: false, code: "noapi"};
+  else { C9BUSY = true; try { r = await api("/api/card?sym=" + encodeURIComponent(sym) + "&k=" + k, {wait: 75000}); } finally { C9BUSY = false; } }
+  box.innerHTML = head9(k, m, sym) + body9(k, r || {}, sym);
+}
+function nod9(r) {
+  const why = r.code === "dq" ? "现在没有可靠的 MT5 实时数据（" + esc(r.dqzh || r.dq || "状态不明") + "），这张卡不给数字。数据恢复后再点一次。"
+    : r.code === "nodata" ? "MT5 数据里没有这个品种的价格和关键位，算不出来。"
+    : r.code === "noapi" ? "这里连不上电脑上的 AI CORE，没有 MT5 实时数据，不给数字。"
+    : esc(r.err || "这次没读到数据，再点一次。");
+  return '<div class="empty">' + why + '</div>';
+}
+function st9(r) {
+  return '<div class="c9s">' + (r.k === "news" ? "经济日历和新闻源" : "MT5 " + (r.closed ? "休市 · 最后收盘数据，不是实时" : esc(r.dqzh || "实时"))) +
+    (r.ts && r.k !== "news" ? " · 数据时间 " + esc(when(r.ts)) : "") + (r.sid ? " · 快照 " + esc(r.sid) : "") + '</div>';
+}
+function th9(r) {
+  if (r.think) return '<div class="dlab">思路</div><p class="c9t">' + esc(r.think) + '</p>';
+  return '<div class="c9n">' + (r.think_off === "check" ? "这次的思路没通过数字检查，只给 MT5 数字。" : r.think_off === "no_credit" ? "AI CORE 的额度用完了，只给 MT5 数字。" : "这次没写成思路，只给数字。") + '</div>';
+}
+function row9(cls, n, e, v) { return '<div class="' + cls + '"><i></i><span>' + n + '</span><em>' + e + '</em><b>' + v + '</b></div>'; }
+function body9(k, r, sym) {
+  if (!r.ok) return nod9(r);
+  const d = num(r.d) ? r.d : 2, ft = v => f(v, d), pt = v => pts6(sym, d, Math.abs(v));
+  let h = st9(r);
+  if (k === "lv") {
+    const res = (r.res || []).slice().reverse(), sup = r.sup || [];
+    h += '<div class="c9l">' + res.map(x => row9("q-rs", "阻力 · " + esc(x.name), "+" + pt(x.v - r.price) + " 点", ft(x.v))).join("") +
+      row9("q-nw", r.closed ? "最后收盘价" : "现在", "", ft(r.price)) +
+      sup.map(x => row9("q-sp", "支撑 · " + esc(x.name), "-" + pt(r.price - x.v) + " 点", ft(x.v))).join("") + '</div>' +
+      (num(r.atr) ? '<div class="c9s" style="margin:8px 0 0">日线 ATR ' + ft(r.atr) + '，表示平时一天大约走这么多。</div>' : "");
+  } else if (k === "plan") {
+    const P9 = r.plan || {}, dir = P9.dir, id = "c9p" + (++C9N), R = {d, dir, sup: P9.sup, res: P9.res, sym};
+    ["l", "m", "h"].forEach(x => { const o = P9[x]; if (o) R[x] = Object.assign({}, o, {risk: Math.abs(o.entry - o.stop), lbl: C9HOW[x][0], how: C9HOW[x][1].replace("#", dir === "BUY" ? "支撑" : "阻力")}); });
+    if (!R.l || !R.m || !R.h) return h + nod9({code: "nodata"});
+    C9R[id] = R;
+    h += '<div class="c9d ' + (r.clear ? (dir === "BUY" ? "up" : "dn") : "fl") + '"><b>' + (r.clear ? (dir === "BUY" ? "偏多：等回踩做多" : "偏空：等反弹做空") : "方向不明确，先观望") + '</b><p>' +
+      esc(r.why || "") + (r.clear ? "" : "。下面是按 ENGINE 偏向（" + (dir === "BUY" ? "多" : "空") + "）的示意，不建议现在进。") + '</p></div>' +
+      '<div class="c9k" id="' + id + '">' + ["l", "m", "h"].map(x => '<button data-rk9="' + id + '|' + x + '" class="' + x + (x === "m" ? " on" : "") + '"><b>' + R[x].lbl + '</b><small>' + (R[x].zone ? ft(R[x].zone[0]) + "–" + ft(R[x].zone[1]) : ft(R[x].entry)) + '</small></button>').join("") + '</div>' +
+      '<p class="c9h" id="' + id + 'h">' + R.m.how + '</p><div class="c9l" id="' + id + 'l">' + lad9(R, "m") + '</div>';
+  } else if (k === "news") {
+    const C = r.cal || [], N = r.news || [];
+    h += '<div class="dlab">今天的重要数据（马来西亚时间）</div>' + (C.length ? C.map(e => '<div class="c9r' + (e.done ? " done" : "") + '"><time>' + esc(e.time_myt.split(" ").pop()) + '</time><div><b class="' + (e.imp === "高" ? "hi" : "md") + '">' + esc(e.imp) + '</b> ' + esc(e.ccy + " " + e.title) +
+      '<small>' + [e.actual ? "公布 " + esc(e.actual) : "", e.forecast ? "预期 " + esc(e.forecast) : "", e.previous ? "前值 " + esc(e.previous) : "", e.done && !e.actual ? "已过公布时间" : ""].filter(Boolean).join(" · ") + '</small></div></div>').join("") : '<div class="empty">今天没有中、高影响的数据。</div>') +
+      '<div class="dlab">相关新闻</div>' + (N.length ? N.map(n => '<div class="c9r"><time>' + esc(ago(n.ts)) + '</time><div>' + esc(n.title) + '<small>' + esc(n.src) + (n.direct ? "" : " · 相关货币") + '</small></div></div>').join("") : '<div class="empty">最近没有和 ' + esc(sym) + ' 有关的新闻。</div>');
+  } else {
+    const T = r.tfs || {}, zh = {BULL: ["多", "up"], BEAR: ["空", "dn"], FLAT: ["震荡", ""]};
+    h += '<div class="c9f">' + C9TF.map(t => { const z = zh[T[t]]; return '<span><small>' + t + '</small><i class="' + (z ? z[1] : "") + '">' + (z ? z[0] : "—") + '</i></span>'; }).join("") + '</div>' +
+      '<div class="c9d ' + (r.dir === "偏多" ? "up" : r.dir === "偏空" ? "dn" : "fl") + '" style="margin-top:10px"><b>M5 / H1 / H4：' + esc(r.dir) + '</b><p>' + esc(r.why || "") + (r.note ? "。" + esc(r.note) : "") + '</p></div>' +
+      (r.ema ? '<div class="c9s" style="margin:8px 0 0">H1 EMA20 ' + ft(r.ema.ema20) + '，EMA50 ' + ft(r.ema.ema50) + '（EMA20 在 EMA50 ' + (r.ema.ema20 > r.ema.ema50 ? "上方" : "下方") + '）。“—”是这个周期还没有数据。</div>' : '<div class="c9s" style="margin:8px 0 0">“—”是这个周期还没有数据。</div>');
+  }
+  return h + th9(r) + '<div class="c9e">' + (k === "news" ? "日历和新闻来自公开来源" : "数字全部来自 MT5") + '。市场分析，不是交易建议。</div>';
+}
+function lad9(R, k) {
+  const X = R[k], pt = v => pts6(R.sym, R.d, Math.abs(v)), ft = v => f(v, R.d);
+  const ent = X.zone ? ft(X.zone[0]) + " – " + ft(X.zone[1]) : ft(X.entry);
+  const tp = row9("q-tp", "TP1", "+" + pt(X.tp - X.entry) + " 点 · RR 1:1.5", ft(X.tp)), stp = row9("q-st", "STOP", "-" + pt(X.risk) + " 点", ft(X.stop));
+  const rs = row9("q-rs", "阻力", "", ft(R.res)), en = row9("q-en", X.zone ? "进场区" : "进场", "", ent), sp = row9("q-sp", "支撑", "", ft(R.sup));
+  return (R.dir === "BUY" ? [rs, tp, en, sp, stp] : [stp, rs, en, sp, tp]).join("");
+}
+function pick9(v) {
+  const [id, k] = String(v).split("|"), R = C9R[id], c = document.getElementById(id); if (!R || !c || !R[k]) return;
+  c.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.rk9 === v));
+  document.getElementById(id + "h").textContent = R[k].how; document.getElementById(id + "l").innerHTML = lad9(R, k);
+}

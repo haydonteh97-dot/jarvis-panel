@@ -2112,6 +2112,219 @@ function demoFund8(m, a) {   /* preview only, labelled 示例 */
   return {sample: true, sum: {bias, why}, cal, news, cb, cb_note: cb.length === 2 ? cbNote : "", rel, rel_note: note};
 }
 
+
+/* ---------- dash10 (2026-12-24, boss pick "A 仪表盘"): AI CORE answers in the JARVIS tab as a gauge card. Owner only for now;
+   members keep aiAnswerOld. Scores: server may send r.dash = {tech, fund, cross} (-100..100, null = UNKNOWN) from the
+   multi-agent layer; without it 技术面 = ENGINE composite (SC, 50 = neutral), 基本面 / 跨市场 = UNKNOWN (gray, never invented).
+   Inside the gold band (|score| < 24, same as the 62/38 rule) the card stays WAIT. Prices only from the snapshot / /api/analyze. ---------- */
+const D10B = 24;
+let D10N = 0;
+function css10() {
+  if (document.getElementById("d10css")) return;
+  const s = document.createElement("style"); s.id = "d10css";
+  s.textContent = `
+@property --a10{syntax:'<angle>';inherits:false;initial-value:0deg}
+.dec.d10{padding:2px;border:0;background:conic-gradient(from var(--a10),rgba(212,175,55,.85),rgba(106,166,245,.7),rgba(167,123,255,.6),rgba(212,175,55,.85));animation:fi .4s ease-out both,sp10 7s linear infinite}
+@keyframes sp10{to{--a10:360deg}}
+.d10i{position:relative;overflow:hidden;border-radius:16px;padding:14px;background:radial-gradient(120% 60% at 50% 0%,#152038 0%,#0a0e16 62%)}
+.d10i:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px);pointer-events:none}
+.d10sc{position:absolute;left:0;right:0;height:70px;background:linear-gradient(180deg,transparent,rgba(106,166,245,.08),transparent);animation:sc10 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes sc10{0%{top:-70px}100%{top:100%}}
+.d10h{display:flex;align-items:center;gap:10px;margin-bottom:6px;position:relative}
+.d10o{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfe3ff,#3a7bff 45%,#0b1840 75%);box-shadow:0 0 16px rgba(58,123,255,.65);animation:pl10 2.4s ease-in-out infinite}
+@keyframes pl10{50%{box-shadow:0 0 26px rgba(106,166,245,.9),0 0 50px rgba(106,166,245,.35)}}
+.d10h b{display:block;font-size:15px;letter-spacing:.5px}.d10h small{color:var(--mut);font-size:12px;font-family:var(--mono)}
+.d10bd{margin-left:auto;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+.d10bd.w{border:1px solid rgba(212,175,55,.6);color:var(--gold);box-shadow:0 0 12px rgba(212,175,55,.3);animation:bl10 2s ease-in-out infinite}
+.d10bd.up{border:1px solid rgba(34,197,94,.6);color:#4ade80}.d10bd.dn{border:1px solid rgba(239,68,68,.6);color:#f87171}
+@keyframes bl10{50%{box-shadow:0 0 20px rgba(212,175,55,.6)}}
+.d10g{display:flex;justify-content:center;margin:2px 0 0;position:relative}.d10g svg{width:240px;max-width:100%;height:auto}
+.d10n{transform-origin:115px 115px;transform:rotate(var(--r10));animation:nd10 1.3s cubic-bezier(.2,.9,.25,1.15) both}
+@keyframes nd10{from{transform:rotate(-90deg)}}
+.d10t{text-align:center;margin-top:-4px;position:relative}.d10t b{font:900 28px/1.1 var(--mono)}.d10t b.up{color:#4ade80}.d10t b.dn{color:#f87171}.d10t b.fl{color:var(--gold)}.d10t b.uk{color:var(--fl)}
+.d10t small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.d10v{font-size:14px;line-height:1.5;margin:10px 0 0;text-align:center;color:#c4ccd8;position:relative}
+.d10r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;position:relative}
+.d10r div{text-align:center;background:var(--p2);border:1px solid var(--ln);border-radius:12px;padding:8px 2px;font-size:11px;color:var(--mut);animation:fi .5s ease-out both}
+.d10r div:nth-child(2){animation-delay:.12s}.d10r div:nth-child(3){animation-delay:.24s}
+.d10r b{display:block;font:700 16px/1.3 var(--mono)}.d10r b.up{color:#4ade80}.d10r b.dn{color:#f87171}.d10r b.fl{color:var(--gold)}.d10r b.uk{color:var(--fl);font-size:12px;letter-spacing:.5px;line-height:1.6}.d10r b.lb{font-size:14px;line-height:1.45}.d10r b.lb.fl{color:var(--fl)}.d10r small{display:block;font-size:10px;opacity:.7}
+.d10f{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:12px;background:var(--p2);border:1px solid var(--ln);font-size:13px;position:relative}
+.d10f b{font-size:12px;border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid}
+.d10f b.up{color:#4ade80;border-color:rgba(34,197,94,.45)}.d10f b.dn{color:#f87171;border-color:rgba(239,68,68,.45)}.d10f b.fl,.d10f b.uk{color:var(--fl);border-color:var(--ln)}
+.d10f span{color:#c4ccd8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d10s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:relative}
+.d10x{border-radius:14px;padding:10px;background:var(--p2);border:1px solid var(--ln);position:relative;overflow:hidden}
+.d10x:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px}
+.d10x.L:after{background:var(--up);box-shadow:0 0 12px var(--up)}.d10x.S:after{background:var(--dn);box-shadow:0 0 12px var(--dn)}
+.d10x b{font-size:13px}.d10x.L b{color:#4ade80}.d10x.S b{color:#f87171}
+.d10x p{margin:4px 0 6px;font-size:12px;color:var(--mut)}
+.d10x div{display:flex;justify-content:space-between;gap:4px;font:700 11.5px var(--mono);color:#c4ccd8}
+.d10ns{font-size:11px;color:var(--mut);margin:6px 0 0;position:relative}
+.d10k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;position:relative}
+.d10k button{min-height:44px;border-radius:10px;font:inherit;font-size:12px;border:1px solid var(--ln);background:var(--p2);color:var(--mut);cursor:pointer}
+.d10k button.on{color:#1a1300;background:linear-gradient(90deg,var(--gold),#ffd77a);border:0;font-weight:700;box-shadow:0 0 16px rgba(212,175,55,.45)}
+.d10k button:focus-visible,.d10w summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.d10w{margin-top:12px;position:relative}
+.d10w>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:var(--p2);border:1px solid rgba(106,166,245,.3);color:var(--lk);font-size:13px;cursor:pointer}
+.d10w>summary::-webkit-details-marker{display:none}
+.d10w>summary em{font-style:normal;transition:transform .3s}.d10w[open]>summary em{transform:rotate(180deg)}
+.d10w[open]>.d10p{animation:fi .45s ease-out both}
+.d10p{position:relative;margin-top:12px;padding-left:30px}
+.d10p:before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,#6aa6f5,#a77bff,var(--gold));box-shadow:0 0 10px rgba(106,166,245,.5)}
+.d10q{position:relative;margin-bottom:12px;background:var(--p2);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
+.d10q:last-child{margin-bottom:0}
+.d10q>i{position:absolute;left:-30px;top:10px;width:24px;height:24px;border-radius:50%;background:#0a0e16;border:2px solid #6aa6f5;color:#bfe3ff;font:700 12px/20px var(--mono);text-align:center;font-style:normal;box-shadow:0 0 12px rgba(106,166,245,.5)}
+.d10q.k>i{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(212,175,55,.5)}
+.d10q h4{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.d10q h4 em{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.d10q h4 em.up{background:rgba(34,197,94,.14);color:#4ade80}.d10q h4 em.dn{background:rgba(239,68,68,.14);color:#f87171}.d10q h4 em.fl{background:rgba(148,163,184,.14);color:#c9d2e3}.d10q h4 em.w{background:rgba(212,175,55,.14);color:var(--gold)}
+.d10q p{margin:0;font-size:13px;color:#c4ccd8;line-height:1.55}
+.d10kv{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--ln);margin-top:6px}
+.d10kv span:last-child{font-family:var(--mono);text-align:right}.d10kv .up{color:#4ade80}.d10kv .dn{color:#f87171}.d10kv .uk{color:var(--fl)}
+.d10tf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.d10tf span{text-align:center;padding:6px 0;border-radius:10px;background:#0a0e16;border:1px solid var(--ln);font:10px var(--mono);color:var(--mut)}
+.d10tf i{display:block;width:8px;height:8px;border-radius:50%;margin:0 auto 4px;background:var(--fl)}
+.d10tf i.u{background:var(--up);box-shadow:0 0 8px var(--up)}.d10tf i.d{background:var(--dn);box-shadow:0 0 8px var(--dn)}
+.d10fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.d10fm div{background:#0a0e16;border:1px solid var(--ln);border-radius:10px;padding:6px 8px}
+.d10fm small{display:block;color:var(--mut);font-size:11px}.d10fm b{font:700 13px var(--mono)}.d10fm b.uk{color:var(--fl);font-size:11px;letter-spacing:.5px}
+.d10fm em{font-style:normal;font-size:11px;margin-left:4px}.d10fm em.up{color:#4ade80}.d10fm em.dn{color:#f87171}.d10fm em.fl{color:var(--mut)}
+.d10ev{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--ln)}
+.d10ev em{font-style:normal;color:var(--gold);border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:1px 8px;font-size:11px;white-space:nowrap}
+.d10ev.hi span:first-child{color:#fca5a5}
+.d10sub{font-size:12px;color:var(--mut);margin:10px 0 2px}
+.d10br{display:flex;gap:3px;margin:8px 0 4px}.d10br i{flex:1;height:6px;border-radius:3px;background:#212b3a}.d10br i.y{background:var(--gold);box-shadow:0 0 8px rgba(212,175,55,.55)}
+.d10bc{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.d10tx{font-size:13px;line-height:1.65;color:#c4ccd8}.d10tx h5{margin:10px 0 2px;font-size:13px;color:var(--ink)}.d10tx h5:first-child{margin-top:0}.d10tx p{margin:0 0 6px}.d10tx ul{margin:0 0 6px;padding-left:18px}
+.d10ft{margin-top:10px;font-size:11px;color:var(--mut);position:relative}
+@media(prefers-reduced-motion:reduce){.dec.d10,.d10sc,.d10o,.d10bd.w,.d10n,.d10r div,.d10w[open]>.d10p{animation:none}}
+`;
+  document.head.appendChild(s);
+}
+/* Claude text: drop the debug line, the 参考卡 line and anything about /ask; turn **x** into bold; split into titled parts */
+function clean10(t) {
+  const L = String(t || "").split(/\r?\n/).filter(x => !/^\s*[（(]\s*claude\s*[，,].*[)）]\s*$/i.test(x) && !/^\s*参考卡\s*[:：]/.test(x) && !/\/ask\b/.test(x));
+  const parts = []; let cur = {h: "", l: []};
+  L.forEach(x => { const h = /^\s*(?:#{1,4}\s*)?\*\*([^*]{1,20})\*\*\s*[:：]?\s*$/.exec(x) || /^\s*#{1,4}\s+(.{1,20})$/.exec(x);
+    if (h) { if (cur.h || cur.l.some(y => y.trim())) parts.push(cur); cur = {h: h[1].trim(), l: []}; } else cur.l.push(x); });
+  if (cur.h || cur.l.some(y => y.trim())) parts.push(cur);
+  return parts.map(p => ({h: p.h, l: p.l.map(y => y.replace(/\*\*/g, "").replace(/^\s*[-•·]\s+/, "• ").trim()).filter(Boolean)}));
+}
+function txt10(parts) {
+  return parts.map(p => (p.h ? '<h5>' + esc(p.h) + '</h5>' : '') + p.l.map(y => /^• /.test(y) ? '<p>' + esc(y) + '</p>' : '<p>' + esc(y) + '</p>').join("")).join("");
+}
+function verdict10(parts, r) {
+  if (r.view && r.view.why) return String(r.view.why);
+  const p = parts.find(x => /小结|结论|总结|判断/.test(x.h)) || null; if (!p || !p.l.length) return "";
+  const s = (p.l.join("").match(/^[^。！？]*[。！？]?/) || [""])[0]; return s.length > 60 ? s.slice(0, 58) + "…" : s;
+}
+function sc10(v) { if (v == null || v === "" || /UNKNOWN/i.test(String(v))) return null; const n = Number(v); return isFinite(n) ? clamp(-100, Math.round(n), 100) : null; }
+function tone10(v) { return v == null ? "uk" : v >= D10B ? "up" : v <= -D10B ? "dn" : "fl"; }
+function scores10(m, r, A) {
+  const S = (r && r.dash) || (A && A.dash) || {};
+  let tech = sc10(S.tech); const techSrc = tech != null ? "agent" : "ENGINE";
+  if (tech == null && m && (m.eng || m.bias)) tech = Math.round((SC(m) - 50) * 2);
+  const fund = sc10(S.fund), cross = sc10(S.cross);
+  const have = [tech, fund, cross].filter(v => v != null);
+  const tot = sc10(S.total) != null ? sc10(S.total) : have.length ? Math.round(have.reduce((a, b) => a + b, 0) / have.length) : null;
+  return {tech, fund, cross, tot, n: have.length, techSrc};
+}
+function gauge10(tot) {
+  const cx = 115, cy = 115, R = 95, ang = v => v * 0.9 * Math.PI / 180, pt = v => [cx + R * Math.sin(ang(v)), cy - R * Math.cos(ang(v))];
+  const [bx1, by1] = pt(-D10B), [bx2, by2] = pt(D10B), rot = tot == null ? 0 : tot * 0.9;
+  return '<svg viewBox="0 0 230 132" role="img" aria-label="' + (tot == null ? "综合倾向 UNKNOWN" : "综合倾向 " + tot) + '"><defs><linearGradient id="g10" x1="0" x2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".5" stop-color="#94a3b8"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs>' +
+    '<path d="M20 115 A95 95 0 0 1 210 115" fill="none" stroke="#1b2433" stroke-width="14" stroke-linecap="round"/>' +
+    '<path d="M20 115 A95 95 0 0 1 210 115" fill="none" stroke="url(#g10)" stroke-width="6" stroke-linecap="round"' + (tot == null ? ' opacity=".35"' : '') + '/>' +
+    '<path d="M' + bx1.toFixed(1) + ' ' + by1.toFixed(1) + ' A95 95 0 0 1 ' + bx2.toFixed(1) + ' ' + by2.toFixed(1) + '" fill="none" stroke="#d4af37" stroke-width="14" stroke-opacity=".2"/>' +
+    (tot == null ? '' : '<g class="d10n" style="--r10:' + rot.toFixed(1) + 'deg"><line x1="115" y1="115" x2="115" y2="34" stroke="#e8edf5" stroke-width="3" stroke-linecap="round"/></g>') +
+    '<circle cx="115" cy="115" r="7" fill="#d4af37"/><text x="12" y="130" fill="#8592a6" font-size="11">空</text><text x="208" y="130" fill="#8592a6" font-size="11">多</text></svg>';
+}
+function lv10(A, m) {   /* nearest first; /api/analyze first, the snapshot levels as fallback */
+  const p = P(m), v = a => (Array.isArray(a) ? a : []).map(x => num(x) ? {v: x, why: ""} : x && num(x.v) ? {v: x.v, why: x.why || ""} : null).filter(Boolean);
+  let sup = A ? v(A.sup) : [], res = A ? v(A.res) : [];
+  if ((!sup.length || !res.length) && num(p)) { const rows = lvRows(m);
+    if (!res.length) res = rows.filter(x => x[0] > p).reverse().map(x => ({v: x[0], why: x[1]}));
+    if (!sup.length) sup = rows.filter(x => x[0] < p).map(x => ({v: x[0], why: x[1]})); }
+  return {sup, res, p};
+}
+function tfs10(A, m) {
+  const T = A && A.tfs ? tfMap9(A.tfs) : {}, bz = {BULL: "多", BEAR: "空", FLAT: "震荡"};
+  ["M5", "H1", "H4", "D1"].forEach(k => { if (!T[k] && m.bias && m.bias[k]) T[k] = bz[m.bias[k]] || "震荡"; });
+  return T;
+}
+function step10(n, t, chip, cl, body, k) { return '<div class="d10q' + (k ? " k" : "") + '"><i>' + n + '</i><h4>' + t + (chip ? ' <em class="' + cl + '">' + esc(chip) + '</em>' : '') + '</h4>' + body + '</div>'; }
+function kv10(a, b, cl) { return '<div class="d10kv"><span>' + a + '</span><span class="' + (cl || "") + '">' + b + '</span></div>'; }
+function card10(r, q, m, id) {
+  const A0 = loadAna8(m), A = A0 && A0.ok ? A0 : null, ok = dqOk8(m), d = m.d;
+  const parts = clean10(r.text), S = scores10(m, r, A), tot = S.tot, inBand = tot == null || Math.abs(tot) < D10B;
+  const badge = inBand ? ["WAIT", "w"] : tot > 0 ? ["偏多", "up"] : ["偏空", "dn"];
+  const p = P(m), F = A ? fundData9(m, A) : null, fb = F && F.sum && F.sum.bias != null ? bias9(F.sum.bias) : null;
+  const L = ok ? lv10(A, m) : {sup: [], res: [], p: null}, s1 = L.sup[0], s2 = L.sup[1], r1 = L.res[0], r2 = L.res[1];
+  const ring = (v, t, lbl) => '<div><b class="' + (v == null && lbl ? lbl[1] + " lb" : tone10(v)) + '">' + (v == null ? (lbl ? lbl[0] : "UNKNOWN") : (v > 0 ? "+" : "") + v) + '</b>' + t + (v == null && lbl ? '<small>没有分数</small>' : '') + '</div>';
+  const fundTx = fb ? (F.sum.why ? String(F.sum.why).split(/[。；;]/)[0] : "") : "暂无基本面数据";
+  const vd = verdict10(parts, r);
+  let h = '<div class="d10i"><div class="d10sc"></div>' +
+    '<div class="d10h"><div class="d10o"></div><div><b>AI CORE 判断</b><small>' + esc((m.zh ? m.zh + " " : "") + m.sym) + (ok && num(p) ? " · " + f(p, d) : "") + '</small></div><span class="d10bd ' + badge[1] + '">' + badge[0] + '</span></div>' +
+    '<div class="d10g">' + gauge10(tot) + '</div>' +
+    '<div class="d10t"><b class="' + (tot == null ? "uk" : inBand ? "fl" : tone10(tot)) + '">' + (tot == null ? "UNKNOWN" : (tot > 0 ? "+" : "") + tot) + '</b><small>' +
+      (tot == null ? "没有足够数据算综合分" : (inBand ? "金色带内，不出信号" : tot > 0 ? "综合偏多 · 不是信号" : "综合偏空 · 不是信号") + (S.n < 3 ? " · 只算有分数的 " + S.n + " 项" : "")) + '</small></div>' +
+    (vd ? '<p class="d10v">' + esc(vd) + '</p>' : '') +
+    '<div class="d10r">' + ring(S.tech, "技术面") + ring(S.fund, "基本面", fb) + ring(S.cross, "跨市场") + '</div>' +
+    '<div class="d10f"><b class="' + (fb ? fb[1] : "uk") + '">基本面 ' + (fb ? fb[0] : "UNKNOWN") + '</b><span>' + esc(fundTx || (A ? "" : "正在读基本面…")) + '</span></div>';
+  if (!ok) h += '<p class="d10ns">' + esc(m.sym) + ' 现在' + esc(dqName8(m.dq)) + '，不给价位和情景。</p>';
+  else if (r1 && s1) h += '<div class="d10s">' +
+      '<div class="d10x L"><b>突破看多</b><p>H1 收在 ' + f(r1.v, d) + ' 上</p><div><span>SL ' + f(s1.v, d) + '</span><span>' + (r2 ? "TP " + f(r2.v, d) : "TP —") + '</span></div></div>' +
+      '<div class="d10x S"><b>跌破看空</b><p>H1 收在 ' + f(s1.v, d) + ' 下</p><div><span>SL ' + f(r1.v, d) + '</span><span>' + (s2 ? "TP " + f(s2.v, d) : "TP —") + '</span></div></div></div>' +
+      '<p class="d10ns">条件参考，不是信号。价位来自 MT5 关键位。</p>';
+  h += '<div class="d10k" role="group" aria-label="低中高风险做法">' + [["l", "低风险"], ["m", "中风险"], ["h", "高风险"]].map(x => '<button data-rd10="' + esc(m.sym) + '|' + x[0] + '"' + (x[0] === "m" ? ' class="on"' : '') + '>' + x[1] + '</button>').join("") + '</div>';
+  /* 看它怎么想 · 4 步 */
+  const T = tfs10(A, m), tk = ["M5", "M15", "H1", "H4", "D1"].filter(k => T[k]);
+  const nU = tk.filter(k => T[k] === "多").length, nD = tk.filter(k => T[k] === "空").length, big = [T.H4, T.D1].filter(Boolean);
+  const bigDir = big.length && big.every(x => x === "多") ? ["大方向偏多", "up"] : big.length && big.every(x => x === "空") ? ["大方向偏空", "dn"] : ["方向不一致", "fl"];
+  const rg = regime(m);
+  let s = step10(1, "多周期趋势", tk.length ? bigDir[0] : "UNKNOWN", tk.length ? bigDir[1] : "fl",
+    '<p>' + esc(A && A.dir_why ? String(A.dir_why).replace(/（.*$/, "") : (rg ? rg[0] + "，" + rg[1] : "")) + '</p>' +
+    (tk.length ? '<div class="d10tf">' + tk.map(k => '<span><i class="' + (T[k] === "多" ? "u" : T[k] === "空" ? "d" : "") + '"></i>' + k + '</span>').join("") + '</div>' +
+      kv10("周期对齐", (nU === tk.length || nD === tk.length ? "对齐" : "没对齐") + " · " + nD + " 空 " + nU + " 多 " + (tk.length - nU - nD) + " 平", nD > nU ? "dn" : nU > nD ? "up" : "") : kv10("周期", "UNKNOWN", "uk")));
+  const pos = ok && num(p) && r1 && s1 ? (p - s1.v < r1.v - p ? "离下方支撑比较近" : "离上方阻力比较近") : "";
+  s += step10(2, "关键位", ok ? (pos ? "在区间里" : "UNKNOWN") : dqName8(m.dq), "fl",
+    ok ? (num(p) ? '<p>现价 ' + f(p, d) + (pos ? "，" + pos : "") + '。</p>' : '') + L.res.slice(0, 2).reverse().map(x => kv10("上方阻力" + (x.why ? " · " + esc(x.why) : ""), f(x.v, d), "dn")).join("") + L.sup.slice(0, 2).map(x => kv10("下方支撑" + (x.why ? " · " + esc(x.why) : ""), f(x.v, d), "up")).join("") + (!L.res.length && !L.sup.length ? kv10("关键位", "UNKNOWN", "uk") : "")
+      : '<p>数据不可靠，不给价位。</p>');
+  const cb = F && Array.isArray(F.cb) ? F.cb[0] : null, rel = F && Array.isArray(F.rel) ? F.rel : [], rk = k => rel.find(x => new RegExp(k, "i").test(String(x.k || "") + " " + String(x.name || "")));
+  const dxy = rk("DXY|美元"), y10 = rk("US10Y|美债 10"), ry = rk("REAL|TIPS|实际利率"), rdir = x => { const v = String(x && x.dir || ""); return /up|涨|升/.test(v) ? ["上升", "up"] : /down|跌|降/.test(v) ? ["下降", "dn"] : ["持平", "fl"]; };
+  const cell = (t, x, val) => '<div><small>' + t + '</small>' + (x ? '<b>' + esc(val) + '</b><em class="' + rdir(x)[1] + '">' + rdir(x)[0] + '</em>' : '<b class="uk">UNKNOWN</b>') + '</div>';
+  const ev = F ? (F.cal || []).slice(0, 3) : [];
+  s += step10(3, "基本面", fb ? fb[0] : "UNKNOWN", fb ? fb[1] : "fl",
+    (F && F.sum && F.sum.why ? '<p>' + esc(F.sum.why) + '</p>' : '') +
+    '<div class="d10fm"><div><small>' + esc(cb ? (cb.bank || CB9[cb.c] || cb.c) + " 利率" : "央行利率") + '</small>' + (cb && num(cb.rate) ? '<b>' + cb.rate.toFixed(2) + '%</b>' + (cb.stance ? '<em class="fl">' + esc(cb.stance) + '</em>' : '') : '<b class="uk">UNKNOWN</b>') + '</div>' +
+      cell("美元指数 DXY", dxy, dxy && dxy.chg != null ? String(dxy.chg) : "") + cell("美债 10Y", y10, y10 && y10.chg != null ? String(y10.chg) : "") + cell("美债实际利率", ry, ry && ry.chg != null ? String(ry.chg) : "") + '</div>' +
+    '<div class="d10sub">接下来的重要数据</div>' + (ev.length ? ev.map(e => '<div class="d10ev' + (/high/.test(e.imp || "") ? " hi" : "") + '"><span>' + esc((e.c ? e.c + " " : "") + calZh8(e.title || "")) + ' · ' + esc(when(e.ts)) + '</span><em>' + esc(left9(e.ts)) + '</em></div>').join("") : '<div class="d10ev"><span>' + (F ? "日历里暂时没有" : "UNKNOWN") + '</span></div>'));
+  const eng = m.eng, nck = ncheck(m), best = eng && num(eng.buy) && num(eng.sell) ? Math.max(eng.buy, eng.sell) : null, need = eng && num(eng.need) ? eng.need : 6;
+  s += step10(4, inBand ? "为什么 WAIT" : "为什么" + badge[0], inBand ? "没有验证信号" : "只是倾向，不是信号", "w",
+    (best != null ? '<div class="d10br">' + Array.from({length: nck}, (_, i) => '<i class="' + (i < best ? "y" : "") + '"></i>').join("") + '</div><div class="d10bc"><span>ENGINE 条件 ' + best + ' / ' + nck + '（' + (eng.buy >= eng.sell ? "多" : "空") + '）</span><span>需要 ' + need + ' / ' + nck + '</span></div>' : kv10("ENGINE 条件", "UNKNOWN", "uk")) +
+    (ok && r1 ? kv10("H1 收在 " + f(r1.v, d) + " 上", "改看突破做多", "up") : "") + (ok && s1 ? kv10("H1 收在 " + f(s1.v, d) + " 下", "改看跌破做空", "dn") : "") +
+    (A && A.invalid ? kv10("失效条件", esc(A.invalid)) : ""), true);
+  h += '<details class="d10w"><summary><span>看它怎么想 · 4 步</span><em>▾</em></summary><div class="d10p">' + s + '</div></details>';
+  if (parts.length) h += '<details class="d10w"><summary><span>AI CORE 的完整回答</span><em>▾</em></summary><div class="d10q d10tx" style="margin-top:12px">' + txt10(parts) + '</div></details>';
+  h += '<div class="d10ft">分数：技术面来自 ' + (S.techSrc === "agent" ? "技术 agent" : "ENGINE 检查") + '，没有分数的格子不算进综合分，没有数据的显示 UNKNOWN。市场分析，不是交易建议。</div></div>';
+  return h;
+}
+function aiAnswer(r, q) {
+  const m = r && r.ok ? (findSym(q || "") || findSym(r.text || "")) : null;
+  if (!r || !r.ok || !m || ana8Off8()) return aiAnswerOld(r || {}, q);
+  css10();
+  const id = "d10-" + (++D10N), el = add(card10(r, q, m, id), "dec d10"); el.id = id;
+  if (!(m.ana && m.ana.sym)) { let n = 0; const re = () => { const c = AN8[m.sym]; if (c && c.r && !c.busy) { const x = document.getElementById(id); if (x) { const op = [...x.querySelectorAll("details")].map(z => z.open); x.innerHTML = card10(r, q, mk(m.sym) || m, id); x.querySelectorAll("details").forEach((z, i) => { z.open = !!op[i]; }); } return; } if (++n < 70) setTimeout(re, 500); }; setTimeout(re, 500); }
+  add('<div class="oq">想看哪一部分？</div>', "oq");
+  add(opts9(m), "opts");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-rd10]"); if (!b) return;
+  const [sym, k] = b.dataset.rd10.split("|"); b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  await card9("plan", sym);
+  const ks = document.querySelectorAll(".c9k"), last = ks[ks.length - 1]; if (last) pick9(last.id + "|" + k);
+});
+/* ---------- end dash10 ---------- */
 </script>
 <script>
 "use strict";
@@ -2739,7 +2952,7 @@ function think(userHtml, call, q) {
   };
   tick();
 }
-function aiAnswer(r, q) {
+function aiAnswerOld(r, q) {
   if (!r.ok) { add((r.code === "no_credit" ? '<b class="nc6">' + esc(r.err) + '</b>' : esc(r.err || "这次没答成。")) + (q ? "\n先给你面板里的数字：" : ""), "msg a"); if (q) answer(q); return; }
   const m = findSym(q || "") || findSym(r.text || ""), v = r.view || {};
   const V = {BUY: ["BUY", "up"], SELL: ["SELL", "dn"], WAIT: ["观望", "fl"]}[v.side];

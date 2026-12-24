@@ -86,3 +86,12 @@ Card order now: 结论 (sentence + 技术面 / 基本面 / 信心度 + clash lin
 ## pa: 价格行为 (Dec 20, owner only)
 Block 6 of the 市场分析 card, after 分析细节. `"pa": {"sum": "2–3 句思路", "lines": ["…"], "avoid": ["区间中段"], "cycle": {...}, "ai": {...}, "setup": {...}, "count": {...}, "levels": [...], "mm": [...], "trig": {...}, "invalid": ...}` or `null`.
 The page shows `sum` with the label "教育参考，不是交易建议" and folds `avoid` + `lines` under 详细分析. Missing or null: the block is hidden. All prices come from MT5 closed bars (jarvis_bot/pa.py); the 信心度 rules above are unchanged. Analysis only, never a signal.
+
+## dash: AI CORE 仪表盘 (Dec 24, owner only)
+The JARVIS tab now shows the owner's AI CORE answers (`/api/ask`) as a gauge card ("A 仪表盘"); members keep the old text answer (`aiAnswerOld`).
+- Optional scores from the multi-agent layer, on the `/api/ask` reply or on `/api/analyze`: `"dash": {"tech": -30, "fund": -40, "cross": 20}` (each -100..100; `null` or `"UNKNOWN"` = no data). Optional `"total"` overrides the page's average.
+- Without `dash`: 技术面 = ENGINE composite `(SC - 50) * 2`; 基本面 shows `fund.sum.bias` as a word (偏多 / 偏空 / 中性, "没有分数") or UNKNOWN; 跨市场 shows UNKNOWN. Words and UNKNOWN never count in the total.
+- Gold band: |total| < 24 (the same line as SC 62 / 38) = WAIT. Outside it the badge says 偏多 / 偏空, never BUY / SELL.
+- Scenarios use the nearest `res` / `sup` (from `/api/analyze`, else the snapshot levels): trigger = nearest level, SL = the opposite nearest level, TP = the next level. No levels when `dq` is not LIVE / MARKET_CLOSED.
+- The Claude text is cleaned on the page: the "(claude，N 秒)" line, the "参考卡：" line and lines mentioning /ask are dropped, `**` removed; the whole text sits folded under "AI CORE 的完整回答". The one-line verdict is `view.why`, else the first sentence of the 小结 / 结论 part.
+- Risk buttons 低 / 中 / 高 open the existing `/api/card?k=plan` card with that risk picked.

@@ -13,6 +13,7 @@ rep("function homeTab() {", "function homeTabOld() {")
 rep("function anaTab() {", "function anaTabOld() {")
 rep("function aiTab() {", "function aiTabOld() {")
 rep("function sigTab() {", "function sigTabOld() {")
+rep("function aiAnswer(r, q) {", "function aiAnswerOld(r, q) {")   # dash10 (2026-12-24): owner gauge card in v8.js, members keep the old answer
 rep("function sigBox(s) {", "function sigBoxOld(s) {")
 rep("function ideaCard6(s) {", "function ideaCard6Old(s) {")
 rep("function tpPart6(m, p) {", "function tpPart6Old(m, p) {")

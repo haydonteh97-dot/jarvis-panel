@@ -2146,7 +2146,7 @@ function css10() {
 .d10r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;position:relative}
 .d10r div{text-align:center;background:var(--p2);border:1px solid var(--ln);border-radius:12px;padding:8px 2px;font-size:11px;color:var(--mut);animation:fi .5s ease-out both}
 .d10r div:nth-child(2){animation-delay:.12s}.d10r div:nth-child(3){animation-delay:.24s}
-.d10r b{display:block;font:700 16px/1.3 var(--mono)}.d10r b.up{color:#4ade80}.d10r b.dn{color:#f87171}.d10r b.fl{color:var(--gold)}.d10r b.uk{color:var(--fl);font-size:12px;letter-spacing:.5px;line-height:1.6}
+.d10r b{display:block;font:700 16px/1.3 var(--mono)}.d10r b.up{color:#4ade80}.d10r b.dn{color:#f87171}.d10r b.fl{color:var(--gold)}.d10r b.uk{color:var(--fl);font-size:12px;letter-spacing:.5px;line-height:1.6}.d10r b.lb{font-size:14px;line-height:1.45}.d10r b.lb.fl{color:var(--fl)}.d10r small{display:block;font-size:10px;opacity:.7}
 .d10f{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:12px;background:var(--p2);border:1px solid var(--ln);font-size:13px;position:relative}
 .d10f b{font-size:12px;border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid}
 .d10f b.up{color:#4ade80;border-color:rgba(34,197,94,.45)}.d10f b.dn{color:#f87171;border-color:rgba(239,68,68,.45)}.d10f b.fl,.d10f b.uk{color:var(--fl);border-color:var(--ln)}
@@ -2259,16 +2259,16 @@ function card10(r, q, m, id) {
   const badge = inBand ? ["WAIT", "w"] : tot > 0 ? ["偏多", "up"] : ["偏空", "dn"];
   const p = P(m), F = A ? fundData9(m, A) : null, fb = F && F.sum && F.sum.bias != null ? bias9(F.sum.bias) : null;
   const L = ok ? lv10(A, m) : {sup: [], res: [], p: null}, s1 = L.sup[0], s2 = L.sup[1], r1 = L.res[0], r2 = L.res[1];
-  const ring = (v, t, lbl) => '<div><b class="' + tone10(v) + '">' + (v == null ? "UNKNOWN" : (v > 0 ? "+" : "") + v) + '</b>' + t + '</div>';
+  const ring = (v, t, lbl) => '<div><b class="' + (v == null && lbl ? lbl[1] + " lb" : tone10(v)) + '">' + (v == null ? (lbl ? lbl[0] : "UNKNOWN") : (v > 0 ? "+" : "") + v) + '</b>' + t + (v == null && lbl ? '<small>没有分数</small>' : '') + '</div>';
   const fundTx = fb ? (F.sum.why ? String(F.sum.why).split(/[。；;]/)[0] : "") : "暂无基本面数据";
   const vd = verdict10(parts, r);
   let h = '<div class="d10i"><div class="d10sc"></div>' +
     '<div class="d10h"><div class="d10o"></div><div><b>AI CORE 判断</b><small>' + esc((m.zh ? m.zh + " " : "") + m.sym) + (ok && num(p) ? " · " + f(p, d) : "") + '</small></div><span class="d10bd ' + badge[1] + '">' + badge[0] + '</span></div>' +
     '<div class="d10g">' + gauge10(tot) + '</div>' +
     '<div class="d10t"><b class="' + (tot == null ? "uk" : inBand ? "fl" : tone10(tot)) + '">' + (tot == null ? "UNKNOWN" : (tot > 0 ? "+" : "") + tot) + '</b><small>' +
-      (tot == null ? "没有足够数据算综合分" : (inBand ? "金色带内，不出信号" : tot > 0 ? "综合偏多 · 不是信号" : "综合偏空 · 不是信号") + (S.n < 3 ? " · 只算有数据的 " + S.n + " 项" : "")) + '</small></div>' +
+      (tot == null ? "没有足够数据算综合分" : (inBand ? "金色带内，不出信号" : tot > 0 ? "综合偏多 · 不是信号" : "综合偏空 · 不是信号") + (S.n < 3 ? " · 只算有分数的 " + S.n + " 项" : "")) + '</small></div>' +
     (vd ? '<p class="d10v">' + esc(vd) + '</p>' : '') +
-    '<div class="d10r">' + ring(S.tech, "技术面") + ring(S.fund, "基本面") + ring(S.cross, "跨市场") + '</div>' +
+    '<div class="d10r">' + ring(S.tech, "技术面") + ring(S.fund, "基本面", fb) + ring(S.cross, "跨市场") + '</div>' +
     '<div class="d10f"><b class="' + (fb ? fb[1] : "uk") + '">基本面 ' + (fb ? fb[0] : "UNKNOWN") + '</b><span>' + esc(fundTx || (A ? "" : "正在读基本面…")) + '</span></div>';
   if (!ok) h += '<p class="d10ns">' + esc(m.sym) + ' 现在' + esc(dqName8(m.dq)) + '，不给价位和情景。</p>';
   else if (r1 && s1) h += '<div class="d10s">' +
@@ -2305,7 +2305,7 @@ function card10(r, q, m, id) {
     (A && A.invalid ? kv10("失效条件", esc(A.invalid)) : ""), true);
   h += '<details class="d10w"><summary><span>看它怎么想 · 4 步</span><em>▾</em></summary><div class="d10p">' + s + '</div></details>';
   if (parts.length) h += '<details class="d10w"><summary><span>AI CORE 的完整回答</span><em>▾</em></summary><div class="d10q d10tx" style="margin-top:12px">' + txt10(parts) + '</div></details>';
-  h += '<div class="d10ft">分数：技术面来自 ' + (S.techSrc === "agent" ? "技术 agent" : "ENGINE 检查") + '，没有数据的格子显示 UNKNOWN，不算进综合分。市场分析，不是交易建议。</div></div>';
+  h += '<div class="d10ft">分数：技术面来自 ' + (S.techSrc === "agent" ? "技术 agent" : "ENGINE 检查") + '，没有分数的格子不算进综合分，没有数据的显示 UNKNOWN。市场分析，不是交易建议。</div></div>';
   return h;
 }
 function aiAnswer(r, q) {
@@ -2323,7 +2323,7 @@ document.addEventListener("click", async e => {
   await card9("plan", sym);
   const ks = document.querySelectorAll(".c9k"), last = ks[ks.length - 1]; if (last) pick9(last.id + "|" + k);
 });
-
+/* ---------- end dash10 ---------- */
 </script>
 <script>
 "use strict";
